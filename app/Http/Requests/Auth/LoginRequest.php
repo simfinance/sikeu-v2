@@ -31,7 +31,7 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $username = Str::lower($this->string('username')->toString());
+        $username = trim($this->string('username')->toString());
         $source = DB::connection('db200')
             ->table('users')
             ->where('user', $username)
