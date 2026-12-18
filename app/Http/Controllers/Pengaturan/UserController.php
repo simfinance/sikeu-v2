@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Pengaturan\UserRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Services\EsaUserDirectory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -54,6 +55,15 @@ class UserController extends Controller
         ]);
     }
 
+    public function esaSearch(Request $request, EsaUserDirectory $directory): JsonResponse
+    {
+        $term = $request->query('q');
+
+        return response()->json([
+            'results' => $directory->search(is_string($term) ? $term : ''),
+        ]);
+    }
+
     public function create(): View
     {
         return view('pengaturan.users.form', $this->formData(null));
@@ -66,39 +76,51 @@ class UserController extends Controller
         return view('pengaturan.users.form', $this->formData($user));
     }
 
-    public function store(UserRequest $request): RedirectResponse
+    public function store(UserRequest $request, EsaUserDirectory $directory): RedirectResponse
     {
-        $user = User::create($request->userData());
+        $source = $directory->find($request->integer('esa_user_id'));
+
+        $user = User::create(array_merge($request->userData(), [
+            'esa_user_id' => $source->id,
+            'name' => $source->nama,
+            'username' => Str::lower($source->user),
+            'email' => Str::lower($source->email),
+            'password' => $source->password,
+        ]));
 
         return redirect()
             ->route('users.index')
             ->with('success', "User \"{$user->name}\" berhasil ditambahkan.");
     }
 
-    public function update(UserRequest $request, User $user): RedirectResponse
+    public function update(UserRequest $request, User $user, EsaUserDirectory $directory): RedirectResponse
     {
-        $data = $request->userData($user);
-
-        $passwordChanged = array_key_exists('password', $data);
+        $data = $request->userData();
         $deactivating = $user->is_active && array_key_exists('is_active', $data) && ! $data['is_active'];
 
-        $user->fill($data);
+        if (! $user->esa_user_id)
+        {
+            $source = $directory->find($request->integer('esa_user_id'));
 
-        if ($passwordChanged) {
-            // Putar token "Ingat saya" agar cookie lama tidak bisa dipakai lagi
-            $user->setRememberToken(Str::random(60));
+            $data = array_merge($data, [
+                'esa_user_id' => $source->id,
+                'name' => $source->nama,
+                'username' => Str::lower($source->user),
+                'email' => Str::lower($source->email),
+                'password' => $source->password,
+            ]);
         }
 
-        $user->save();
+        $user->fill($data)->save();
 
-        if ($passwordChanged || $deactivating) {
+        if ($deactivating)
+        {
             $this->endSessions($user);
         }
 
         return redirect()
             ->route('users.index')
-            ->with('success', "User \"{$user->name}\" berhasil diperbarui."
-                .($passwordChanged ? ' Sesi login aktifnya diakhiri karena password diganti.' : ''));
+            ->with('success', "User \"{$user->name}\" berhasil diperbarui.");
     }
 
     /** Aktif atau nonaktif (AJAX). */
