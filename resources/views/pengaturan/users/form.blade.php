@@ -53,10 +53,10 @@
                             <input id="esa-user-search" type="search" class="input mt-1.5"
                                    autocomplete="off" placeholder="Ketik username, nama, email, atau nomor pegawai"
                                    value="{{ old('esa_user_search') }}">
-                            <input id="esa_user_id" name="esa_user_id" type="hidden" value="{{ old('esa_user_id') }}">
+                            <input id="esa_source_id" name="esa_source_id" type="hidden" value="{{ old('esa_source_id') }}">
                             <div id="esa-user-results" class="mt-1 hidden rounded-lg border border-slate-200 bg-white shadow-lg"></div>
                             <p class="field-hint">Pilih satu identitas. Username, email, nama, dan password diambil langsung dari DB_200.</p>
-                            @error('esa_user_id')
+                            @error('esa_source_id')
                                 <p class="field-error">{{ $message }}</p>
                             @enderror
                         </div>
