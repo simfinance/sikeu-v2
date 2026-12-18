@@ -1,19 +1,22 @@
 <?php
 
-namespace App\Http\Requests\Auth;
+namespace App\\Http\\Requests\\Auth;
 
-use App\Models\User;
-use Illuminate\Auth\Events\Lockout;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
+use App\\Models\\LogAuth;
+use App\\Models\\User;
+use Illuminate\\Auth\\Events\\Lockout;
+use Illuminate\\Foundation\\Http\\FormRequest;
+use Illuminate\\Support\\Facades\\Auth;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Hash;
+use Illuminate\\Support\\Facades\\RateLimiter;
+use Illuminate\\Support\\Str;
+use Illuminate\\Validation\\ValidationException;
 
 class LoginRequest extends FormRequest
 {
+    private const MAX_FAILED_ATTEMPTS = 3;
+
     public function authorize(): bool
     {
         return true;
@@ -41,8 +44,14 @@ class LoginRequest extends FormRequest
             ? null
             : User::query()
                 ->where('esa_user_id', $source->id)
-                ->where('is_active', true)
                 ->first();
+
+        if ($user?->login_locked_at !== null)
+        {
+            throw ValidationException::withMessages([
+                'username' => 'Akun diblokir karena 3 kali salah memasukkan password. Hubungi Super Admin untuk membuka blokir.',
+            ]);
+        }
 
         $validIdentity = $source !== null
             && trim((string) $source->user) !== ''
@@ -64,25 +73,98 @@ class LoginRequest extends FormRequest
                 ->exists()
             : false;
 
-        if (! $user || ! $validPassword || $identityConflict)
+        if (
+            $user === null
+            || ! $user->is_active
+            || ! $validPassword
+            || $identityConflict
+        )
         {
+            $locked = $user !== null && $user->is_active
+                ? $this->registerFailedAttempt($user)
+                : false;
+
             RateLimiter::hit($this->throttleKey());
+            LogAuth::record('login_failed', $username, $user?->getKey());
 
             throw ValidationException::withMessages([
-                'username' => 'Username atau password ESA salah, atau akun SIKEU tidak aktif/belum terhubung.',
+                'username' => $locked
+                    ? 'Akun diblokir karena 3 kali salah memasukkan password. Hubungi Super Admin untuk membuka blokir.'
+                    : 'Username atau password ESA salah, atau akun SIKEU tidak aktif/belum terhubung.',
             ]);
         }
 
-        // Simpan hash terbaru dari ESA. Hash tidak pernah dikirim ke browser.
-        DB::table('users')->where('id', $user->getKey())->update([
-            'username' => $source->user,
-            'email' => $source->email,
-            'password' => $source->password,
-        ]);
+        $authenticatedUser = DB::transaction(function () use ($user, $source): User
+        {
+            $lockedUser = User::query()
+                ->lockForUpdate()
+                ->find($user->getKey());
 
-        Auth::login($user, $this->boolean('remember'));
+            if (
+                $lockedUser === null
+                || ! $lockedUser->is_active
+                || $lockedUser->login_locked_at !== null
+            )
+            {
+                throw ValidationException::withMessages([
+                    'username' => 'Akun tidak aktif atau diblokir. Hubungi Super Admin.',
+                ]);
+            }
+
+            $lockedUser->forceFill([
+                'login_failed_attempts' => 0,
+            ])->save();
+
+            // Hash ESA disalin apa adanya, tanpa melewati cast hashed model.
+            DB::table('users')->where('id', $lockedUser->getKey())->update([
+                'username' => $source->user,
+                'email' => $source->email,
+                'password' => $source->password,
+            ]);
+
+            return $lockedUser;
+        });
+
+        Auth::login($authenticatedUser, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
+    }
+
+    private function registerFailedAttempt(User $user): bool
+    {
+        return DB::transaction(function () use ($user): bool
+        {
+            $lockedUser = User::query()
+                ->lockForUpdate()
+                ->find($user->getKey());
+
+            if (
+                $lockedUser === null
+                || ! $lockedUser->is_active
+                || $lockedUser->login_locked_at !== null
+            )
+            {
+                return $lockedUser?->login_locked_at !== null;
+            }
+
+            $attempts = min(
+                self::MAX_FAILED_ATTEMPTS,
+                (int) $lockedUser->login_failed_attempts + 1
+            );
+
+            $data = [
+                'login_failed_attempts' => $attempts,
+            ];
+
+            if ($attempts >= self::MAX_FAILED_ATTEMPTS)
+            {
+                $data['login_locked_at'] = now();
+            }
+
+            $lockedUser->forceFill($data)->save();
+
+            return $attempts >= self::MAX_FAILED_ATTEMPTS;
+        });
     }
 
     private function ensureIsNotRateLimited(): void
