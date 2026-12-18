@@ -35,6 +35,11 @@ class UserRequest extends FormRequest
 
         $rules = [];
 
+        if ($target !== null && $target->esa_user_id)
+        {
+            $rules['name'] = ['required', 'string', 'max:100'];
+        }
+
         if ($target === null || ! $target->esa_user_id)
         {
             $rules['esa_user_id'] = [
@@ -108,6 +113,7 @@ class UserRequest extends FormRequest
     {
         return [
             'esa_user_id' => 'identitas ESA',
+            'name' => 'nama lengkap',
             'role_id' => 'role',
             'is_active' => 'status',
         ];
@@ -125,15 +131,22 @@ class UserRequest extends FormRequest
 
     public function userData(): array
     {
-        if ($this->isSelf())
+        $data = [];
+
+        if ($this->target()?->esa_user_id)
         {
-            return [];
+            $data['name'] = (string) $this->validated('name');
         }
 
-        return [
+        if ($this->isSelf())
+        {
+            return $data;
+        }
+
+        return array_merge($data, [
             'role_id' => $this->integer('role_id'),
             'is_active' => $this->boolean('is_active'),
-        ];
+        ]);
     }
 
     private function target(): ?User
