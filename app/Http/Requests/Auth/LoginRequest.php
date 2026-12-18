@@ -59,9 +59,9 @@ class LoginRequest extends FormRequest
         }
 
         // Simpan hash terbaru dari ESA. Hash tidak pernah dikirim ke browser.
-        $user->forceFill([
+        DB::table('users')->where('id', $user->getKey())->update([
             'password' => $source->password,
-        ])->save();
+        ]);
 
         Auth::login($user, $this->boolean('remember'));
 
