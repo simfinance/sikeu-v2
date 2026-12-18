@@ -60,6 +60,7 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
 
     // Management User (menu 'users.index', uri pengaturan/user)
     Route::get('pengaturan/user/data', [UserController::class, 'data'])->name('users.data');
+    Route::get('pengaturan/user/esa-search', [UserController::class, 'esaSearch'])->name('users.esa-search');
     Route::resource('pengaturan/user', UserController::class)
         ->only(['store', 'update', 'destroy'])
         ->names('users');
