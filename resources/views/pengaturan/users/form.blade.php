@@ -2,10 +2,11 @@
     $isEdit = $user !== null;
     $selectedRole = (string) old('role_id', $user?->role_id ?? '');
     $isActive = (bool) old('is_active', $isEdit ? $user->is_active : true);
+    $needsEsaLink = ! $isEdit || ! $user->esa_user_id;
 
     $subtitle = $isEdit
-        ? 'Perbarui akun "'.$user->name.'".'
-        : 'Buat akun baru dan tentukan perannya.';
+        ? 'Kelola role dan status akun "' . $user->name . '".'
+        : 'Pilih identitas dari ESA, lalu tentukan role SIKEU.';
 @endphp
 <x-layouts.app :title="$isEdit ? 'Ubah User' : 'Tambah User'" :subtitle="$subtitle">
     @push('styles')
@@ -18,6 +19,7 @@
 
     <form id="user-form" method="POST"
           action="{{ $isEdit ? route('users.update', $user) : route('users.store') }}"
+          data-search-url="{{ route('users.esa-search') }}"
           novalidate>
         @csrf
         @if ($isEdit)
@@ -34,57 +36,58 @@
         @if ($isSelf)
             <div class="alert alert-info mb-0">
                 {{ svg('heroicon-o-lock-closed', 'mt-0.5 size-5 shrink-0') }}
-                <p>Ini akun Anda sendiri. Role dan status tidak dapat diubah dari sini agar Anda tidak terkunci.</p>
+                <p>Ini akun Anda sendiri. Identitas, role, dan status tidak dapat diubah dari sini.</p>
             </div>
         @endif
 
         <div class="form-columns">
-            {{-- Identitas --}}
             <section class="card">
                 <div class="card-header">
-                    <h2 class="card-title">Identitas</h2>
+                    <h2 class="card-title">Identitas dari ESA</h2>
                 </div>
 
                 <div class="card-body space-y-4">
-                    <div>
-                        <label for="name" class="label">Nama lengkap</label>
-                        <input id="name" name="name" type="text" value="{{ old('name', $user?->name) }}"
-                               maxlength="100" required autocomplete="off" placeholder="Contoh: Budi Santoso"
-                               @class(['input mt-1.5', 'input-error' => $errors->has('name')])>
-                        @error('name')
-                            <p class="field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @if ($needsEsaLink)
+                        <div>
+                            <label for="esa-user-search" class="label">Cari user ESA</label>
+                            <input id="esa-user-search" type="search" class="input mt-1.5"
+                                   autocomplete="off" placeholder="Ketik username, nama, email, atau nomor pegawai"
+                                   value="{{ old('esa_user_search') }}">
+                            <input id="esa_user_id" name="esa_user_id" type="hidden" value="{{ old('esa_user_id') }}">
+                            <div id="esa-user-results" class="mt-1 hidden rounded-lg border border-slate-200 bg-white shadow-lg"></div>
+                            <p class="field-hint">Pilih satu identitas. Username, email, nama, dan password diambil langsung dari DB_200.</p>
+                            @error('esa_user_id')
+                                <p class="field-error">{{ $message }}</p>
+                            @enderror
+                        </div>
 
-                    <div>
-                        <label for="username" class="label">Username</label>
-                        <input id="username" name="username" type="text" value="{{ old('username', $user?->username) }}"
-                               maxlength="50" required autocomplete="off" autocapitalize="none" spellcheck="false"
-                               placeholder="Contoh: budi.santoso"
-                               @class(['input mt-1.5 font-mono', 'input-error' => $errors->has('username')])>
-                        <p class="field-hint">Dipakai untuk masuk. Huruf kecil, angka, titik, garis bawah, dan tanda hubung.</p>
-                        @error('username')
-                            <p class="field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
+                        <div id="esa-selected" class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+                            Belum ada identitas ESA yang dipilih.
+                        </div>
+                    @else
+                        <div>
+                            <label class="label">Nama lengkap</label>
+                            <input type="text" value="{{ $user->name }}" class="input mt-1.5" disabled>
+                        </div>
 
-                    <div>
-                        <label for="email" class="label">Email</label>
-                        <input id="email" name="email" type="email" value="{{ old('email', $user?->email) }}"
-                               maxlength="150" required autocomplete="off" autocapitalize="none"
-                               placeholder="nama@perusahaan.com"
-                               @class(['input mt-1.5', 'input-error' => $errors->has('email')])>
-                        @error('email')
-                            <p class="field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
+                        <div>
+                            <label class="label">Username</label>
+                            <input type="text" value="{{ $user->username }}" class="input mt-1.5 font-mono" disabled>
+                        </div>
+
+                        <div>
+                            <label class="label">Email</label>
+                            <input type="text" value="{{ $user->email }}" class="input mt-1.5" disabled>
+                        </div>
+
+                        <p class="field-hint">Identitas dan password bersumber dari ESA dan hanya dapat diubah melalui aplikasi ESA.</p>
+                    @endif
                 </div>
             </section>
 
-            {{-- Akses dan keamanan --}}
             <section class="card">
                 <div class="card-header">
-                    <h2 class="card-title">Akses dan keamanan</h2>
+                    <h2 class="card-title">Akses SIKEU</h2>
                 </div>
 
                 <div class="card-body space-y-4">
@@ -128,48 +131,9 @@
                         @enderror
                     </div>
 
-                    <div class="divider"></div>
-
-                    <div>
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <label for="password" class="label">{{ $isEdit ? 'Password baru' : 'Password' }}</label>
-                            <button type="button" class="btn btn-secondary btn-sm" data-generate-password>
-                                {{ svg('heroicon-o-sparkles', 'size-3.5') }}
-                                Buat password acak
-                            </button>
-                        </div>
-
-                        <input id="password" name="password" type="password" autocomplete="new-password"
-                               @if (! $isEdit) required @endif
-                               @class(['input mt-1.5 font-mono', 'input-error' => $errors->has('password')])>
-
-                        <p class="field-hint">
-                            Minimal 8 karakter, mengandung huruf dan angka.
-                            @if ($isEdit)
-                                <strong>Kosongkan jika tidak ingin mengubah password.</strong>
-                                Jika diubah, sesi login aktif user ini diakhiri.
-                            @endif
-                        </p>
-
-                        @error('password')
-                            <p class="field-error">{{ $message }}</p>
-                        @enderror
-                    </div>
-
-                    <div>
-                        <label for="password_confirmation" class="label">Konfirmasi password</label>
-                        <input id="password_confirmation" name="password_confirmation" type="password"
-                               autocomplete="new-password" class="input mt-1.5 font-mono">
-                    </div>
-
-                    <label class="flex cursor-pointer items-center gap-2.5 text-[13px] text-slate-700">
-                        <input id="show-password" type="checkbox" class="checkbox">
-                        Tampilkan password
-                    </label>
-
-                    <div id="generated-hint" class="alert alert-warning mb-0" hidden>
-                        {{ svg('heroicon-o-exclamation-triangle', 'mt-0.5 size-5 shrink-0') }}
-                        <p>Password acak sudah diisi di kedua kolom. <strong>Catat dan sampaikan ke user sekarang.</strong> Password tidak dapat dilihat lagi setelah disimpan.</p>
+                    <div class="alert alert-info mb-0">
+                        {{ svg('heroicon-o-shield-check', 'mt-0.5 size-5 shrink-0') }}
+                        <p>Password tidak dikelola di SIKEU. Perubahan password dilakukan melalui ESA dan diselaraskan saat user login.</p>
                     </div>
                 </div>
             </section>
