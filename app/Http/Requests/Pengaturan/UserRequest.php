@@ -6,18 +6,8 @@ use App\Models\Role;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 
-/**
- * Validasi tambah dan ubah user. Satu class untuk store dan update.
- *
- * Aturan keamanan:
- * - Hanya Super Admin yang boleh mengelola akun Super Admin dan menetapkan role Super Admin.
- * - Akun sendiri: role dan status tidak dapat diubah.
- * - Satu-satunya Super Admin aktif tidak dapat diturunkan atau dinonaktifkan.
- */
 class UserRequest extends FormRequest
 {
     public function authorize(): bool
@@ -31,49 +21,43 @@ class UserRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $clean = static fn (mixed $value): mixed => is_string($value) ? trim($value) : $value;
-        $lower = static fn (mixed $value): mixed => is_string($value) ? Str::lower(trim($value)) : $value;
-
-        $this->merge([
-            'name'     => $clean($this->input('name')),
-            'username' => $lower($this->input('username')),
-            'email'    => $lower($this->input('email')),
-        ]);
+        if (is_string($this->input('esa_user_id')))
+        {
+            $this->merge([
+                'esa_user_id' => trim($this->input('esa_user_id')),
+            ]);
+        }
     }
 
-    /** @return array<string, mixed> */
     public function rules(): array
     {
         $target = $this->target();
 
-        $rules = [
-            'name'     => ['required', 'string', 'max:100'],
-            // Unik termasuk user terhapus: kolom di database unik tanpa memandang soft delete
-            'username' => [
-                'required', 'string', 'min:3', 'max:50',
-                'regex:/^[a-z0-9._-]+$/',
-                Rule::unique('users', 'username')->ignore($target?->getKey()),
-            ],
-            'email'    => [
-                'required', 'string', 'email', 'max:150',
-                Rule::unique('users', 'email')->ignore($target?->getKey()),
-            ],
-            'password' => [
-                $target ? 'nullable' : 'required',
-                'string',
-                'confirmed',
-                Password::min(8)->letters()->numbers(),
-            ],
-        ];
+        $rules = [];
 
-        // Akun sendiri: role dan status tidak diatur dari form
-        if ($this->isSelf()) {
+        if ($target === null || ! $target->esa_user_id)
+        {
+            $rules['esa_user_id'] = [
+                'required',
+                'integer',
+                'exists:db200.users,id',
+                Rule::unique('users', 'esa_user_id')->ignore($target?->getKey()),
+            ];
+        }
+        else
+        {
+            $rules['esa_user_id'] = ['prohibited'];
+        }
+
+        if ($this->isSelf())
+        {
             return $rules;
         }
 
         $roleExists = Rule::exists('roles', 'id')->whereNull('deleted_at');
 
-        if (! $this->user()?->isSuperAdmin()) {
+        if (! $this->user()?->isSuperAdmin())
+        {
             $roleExists->where('is_super_admin', false);
         }
 
@@ -81,16 +65,20 @@ class UserRequest extends FormRequest
             'required',
             'integer',
             $roleExists,
-            function (string $attribute, mixed $value, Closure $fail) use ($target): void {
-                if (! $this->isActiveSuperAdmin($target)) {
+            function (string $attribute, mixed $value, Closure $fail) use ($target): void
+            {
+                if (! $this->isActiveSuperAdmin($target))
+                {
                     return;
                 }
 
-                if (Role::query()->whereKey($value)->where('is_super_admin', true)->exists()) {
+                if (Role::query()->whereKey($value)->where('is_super_admin', true)->exists())
+                {
                     return;
                 }
 
-                if (! $this->hasOtherActiveSuperAdmin($target)) {
+                if (! $this->hasOtherActiveSuperAdmin($target))
+                {
                     $fail('Role tidak dapat diubah karena ini satu-satunya Super Admin aktif.');
                 }
             },
@@ -99,12 +87,15 @@ class UserRequest extends FormRequest
         $rules['is_active'] = [
             'nullable',
             'boolean',
-            function (string $attribute, mixed $value, Closure $fail) use ($target): void {
-                if (! $this->isActiveSuperAdmin($target) || filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
+            function (string $attribute, mixed $value, Closure $fail) use ($target): void
+            {
+                if (! $this->isActiveSuperAdmin($target) || filter_var($value, FILTER_VALIDATE_BOOLEAN))
+                {
                     return;
                 }
 
-                if (! $this->hasOtherActiveSuperAdmin($target)) {
+                if (! $this->hasOtherActiveSuperAdmin($target))
+                {
                     $fail('Akun tidak dapat dinonaktifkan karena ini satu-satunya Super Admin aktif.');
                 }
             },
@@ -113,55 +104,36 @@ class UserRequest extends FormRequest
         return $rules;
     }
 
-    /** @return array<string, string> */
     public function attributes(): array
     {
         return [
-            'name'                  => 'nama',
-            'username'              => 'username',
-            'email'                 => 'email',
-            'password'              => 'password',
-            'password_confirmation' => 'konfirmasi password',
-            'role_id'               => 'role',
-            'is_active'             => 'status',
+            'esa_user_id' => 'identitas ESA',
+            'role_id' => 'role',
+            'is_active' => 'status',
         ];
     }
 
-    /** @return array<string, string> */
     public function messages(): array
     {
         return [
-            'username.regex'  => 'Username hanya boleh huruf kecil, angka, titik, garis bawah, dan tanda hubung, tanpa spasi.',
-            'username.unique' => 'Username sudah dipakai, termasuk oleh user yang sudah dihapus. Gunakan username lain.',
-            'email.unique'    => 'Email sudah dipakai, termasuk oleh user yang sudah dihapus. Gunakan email lain.',
-            'role_id.exists'  => 'Role yang dipilih tidak tersedia.',
+            'esa_user_id.required' => 'Pilih identitas dari ESA terlebih dahulu.',
+            'esa_user_id.exists' => 'Identitas ESA yang dipilih tidak tersedia.',
+            'esa_user_id.unique' => 'Identitas ESA tersebut sudah terhubung ke akun SIKEU.',
+            'role_id.exists' => 'Role yang dipilih tidak tersedia.',
         ];
     }
 
-    /**
-     * Data siap simpan. Password hanya disertakan jika diisi (ubah: kosong berarti tidak diganti).
-     * Role dan status tidak disertakan untuk akun sendiri.
-     *
-     * @return array<string, mixed>
-     */
-    public function userData(?User $user = null): array
+    public function userData(): array
     {
-        $data = [
-            'name'     => (string) $this->validated('name'),
-            'username' => (string) $this->validated('username'),
-            'email'    => (string) $this->validated('email'),
+        if ($this->isSelf())
+        {
+            return [];
+        }
+
+        return [
+            'role_id' => $this->integer('role_id'),
+            'is_active' => $this->boolean('is_active'),
         ];
-
-        if ($this->filled('password')) {
-            $data['password'] = (string) $this->validated('password'); // di-hash oleh cast 'hashed'
-        }
-
-        if (! $this->isSelf()) {
-            $data['role_id'] = $this->integer('role_id');
-            $data['is_active'] = $this->boolean('is_active');
-        }
-
-        return $data;
     }
 
     private function target(): ?User
