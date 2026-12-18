@@ -82,7 +82,6 @@ class UserController extends Controller
         $directory->assertAvailable($source);
 
         $user = User::create(array_merge($request->userData(), [
-            'esa_user_id' => $source->id,
             'name' => $source->nama,
             'username' => $source->user,
             'email' => $source->email,
@@ -104,30 +103,7 @@ class UserController extends Controller
         $data = $request->userData();
         $deactivating = $user->is_active && array_key_exists('is_active', $data) && ! $data['is_active'];
 
-        if (! $user->esa_user_id)
-        {
-            $source = $directory->find($request->integer('esa_user_id'));
-            $directory->assertAvailable($source, $user->getKey());
-
-            $data = array_merge($data, [
-                'esa_user_id' => $source->id,
-                'name' => $source->nama,
-                'username' => $source->user,
-                'email' => $source->email,
-                'password' => Str::random(64),
-            ]);
-
-            $user->fill($data)->save();
-
-            // Salin hash ESA apa adanya, tanpa re-hash.
-            DB::table('users')->where('id', $user->getKey())->update([
-                'password' => $source->password,
-            ]);
-        }
-        else
-        {
-            $user->fill($data)->save();
-        }
+        $user->fill($data)->save();
 
         if ($deactivating)
         {
