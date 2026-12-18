@@ -65,6 +65,7 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
         ->only(['store', 'update', 'destroy'])
         ->names('users');
     Route::patch('pengaturan/user/{user}/toggle', [UserController::class, 'toggle'])->name('users.toggle');
+    Route::patch('pengaturan/user/{user}/rilis-blokir', [UserController::class, 'releaseLoginLock'])->name('users.login-lock.release');
 
     // Log Error (menu 'log-error.index', uri pengaturan/log-error). Halaman detail ('log-error.show') terdaftar otomatis.
     Route::get('pengaturan/log-error/data', [LogErrorController::class, 'data'])->name('log-error.data');
