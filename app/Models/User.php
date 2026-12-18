@@ -38,7 +38,10 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at'     => 'datetime',
             'password'          => 'hashed',
-            'is_active'         => 'boolean',
+            'is_active'             => 'boolean',
+            'login_failed_attempts' => 'integer',
+            'login_locked_at'       => 'datetime',
+            'login_unlocked_at'     => 'datetime',
         ];
     }
 
