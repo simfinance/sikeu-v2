@@ -63,6 +63,28 @@ class EsaUserDirectory
         return $user;
     }
 
+    public function assertAvailable(stdClass $source, ?int $ignoreUserId = null): void
+    {
+        $username = mb_strtolower(trim((string) $source->user));
+        $email = mb_strtolower(trim((string) $source->email));
+
+        $exists = DB::table('users')
+            ->where(function (Builder $query) use ($username, $email): void
+            {
+                $query->where('username', $username)
+                    ->orWhere('email', $email);
+            })
+            ->when($ignoreUserId !== null, fn (Builder $query) => $query->where('id', '!=', $ignoreUserId))
+            ->exists();
+
+        if ($exists)
+        {
+            throw ValidationException::withMessages([
+                'esa_user_id' => 'Username atau email dari ESA sudah digunakan oleh akun SIKEU lain, termasuk akun yang telah dihapus.',
+            ]);
+        }
+    }
+
     private function query(): Builder
     {
         return DB::connection('db200')->table('users');
