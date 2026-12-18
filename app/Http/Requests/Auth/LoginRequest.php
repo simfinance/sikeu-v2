@@ -43,7 +43,7 @@ class LoginRequest extends FormRequest
         $user = $source === null
             ? null
             : User::query()
-                ->where('esa_user_id', $source->id)
+                ->where('username', $source->user)
                 ->first();
 
         if ($user?->login_locked_at !== null)
