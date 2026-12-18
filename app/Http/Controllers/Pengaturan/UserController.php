@@ -139,6 +139,30 @@ class UserController extends Controller
             ->with('success', "User \"{$user->name}\" berhasil diperbarui.");
     }
 
+    /** Rilis blokir login setelah diverifikasi oleh Super Admin (AJAX). */
+    public function releaseLoginLock(User $user): JsonResponse
+    {
+        abort_unless(auth()->user()->isSuperAdmin(), 403);
+
+        if ($user->login_locked_at === null)
+        {
+            return response()->json([
+                'message' => "Akun \\\"{$user->name}\\\" tidak sedang diblokir.",
+            ], 422);
+        }
+
+        $user->forceFill([
+            'login_failed_attempts' => 0,
+            'login_locked_at' => null,
+            'login_unlocked_at' => now(),
+            'login_unlocked_by' => auth()->id(),
+        ])->save();
+
+        return response()->json([
+            'message' => "Blokir login untuk \\\"{$user->name}\\\" berhasil dirilis. User dapat mencoba login kembali.",
+        ]);
+    }
+
     /** Aktif atau nonaktif (AJAX). */
     public function toggle(User $user): JsonResponse
     {
@@ -205,6 +229,7 @@ class UserController extends Controller
         $users->through(fn (User $user): array => [
             'user'      => $user,
             'isSelf'    => $user->is($actor),
+            'isLoginLocked' => $user->login_locked_at !== null,
             'canManage' => ! $user->isSuperAdmin() || $actorIsSuper,
             'lock'      => $this->restriction($user, $actor, $activeSupers),
         ]);
