@@ -3,75 +3,109 @@ import $ from 'jquery';
 const $form = $('#user-form');
 const $submit = $('#submit-btn');
 const $label = $submit.find('[data-label]');
-const $password = $('#password');
-const $confirm = $('#password_confirmation');
-const $show = $('#show-password');
+const $search = $('#esa-user-search');
+const $results = $('#esa-user-results');
+const $selected = $('#esa-selected');
+const $sourceId = $('#esa_user_id');
 
-// Tampilkan atau sembunyikan kedua kolom password sekaligus
-function setVisible(visible) {
-    const type = visible ? 'text' : 'password';
+let searchRequest = null;
+let searchDelay = null;
 
-    $password.attr('type', type);
-    $confirm.attr('type', type);
-    $show.prop('checked', visible);
-}
+function renderResults(users) {
+    $results.empty();
 
-$show.on('change', function () {
-    setVisible(this.checked);
-});
+    if (!users.length) {
+        $results
+            .append($('<p>', {
+                class: 'px-3 py-2 text-sm text-slate-500',
+                text: 'Tidak ada user yang cocok.',
+            }))
+            .removeClass('hidden');
 
-// Angka acak tanpa bias (rejection sampling), memakai generator acak aman milik browser
-function randomInt(max) {
-    const limit = Math.floor(0x100000000 / max) * max;
-    const buffer = new Uint32Array(1);
-
-    do {
-        crypto.getRandomValues(buffer);
-    } while (buffer[0] >= limit);
-
-    return buffer[0] % max;
-}
-
-// 12 karakter: pasti memuat huruf besar, huruf kecil, dan angka. Karakter yang mirip (0/O, 1/l/I) dihindari.
-function randomPassword(length = 12) {
-    const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-    const lower = 'abcdefghijkmnpqrstuvwxyz';
-    const digits = '23456789';
-    const all = upper + lower + digits;
-    const pick = (set) => set[randomInt(set.length)];
-
-    const chars = [pick(upper), pick(lower), pick(digits)];
-
-    while (chars.length < length) {
-        chars.push(pick(all));
+        return;
     }
 
-    // Acak urutan (Fisher-Yates) agar tiga karakter pertama tidak selalu huruf besar, kecil, angka
-    for (let i = chars.length - 1; i > 0; i--) {
-        const j = randomInt(i + 1);
+    users.forEach((user) => {
+        const $button = $('<button>', {
+            type: 'button',
+            class: 'block w-full border-b border-slate-100 px-3 py-2 text-left last:border-0 hover:bg-slate-50',
+        });
 
-        [chars[i], chars[j]] = [chars[j], chars[i]];
-    }
+        $('<span>', {
+            class: 'block text-sm font-medium text-slate-800',
+            text: user.name || user.username,
+        }).appendTo($button);
 
-    return chars.join('');
+        $('<span>', {
+            class: 'block text-xs text-slate-500',
+            text: [user.username, user.email, user.employee_number].filter(Boolean).join(' · '),
+        }).appendTo($button);
+
+        $button.on('click', () => {
+            $sourceId.val(user.id);
+            $search.val(user.name + ' (' + user.username + ')');
+            $selected.text(user.name + ' · ' + user.username + ' · ' + user.email);
+            $results.addClass('hidden').empty();
+        });
+
+        $results.append($button);
+    });
+
+    $results.removeClass('hidden');
 }
 
-$('[data-generate-password]').on('click', () => {
-    const value = randomPassword();
+function searchUsers() {
+    const term = $search.val().trim();
 
-    $password.val(value);
-    $confirm.val(value);
-    setVisible(true);
-    $('#generated-hint').prop('hidden', false);
+    $sourceId.val('');
+    $selected.text('Belum ada identitas ESA yang dipilih.');
+
+    if (term.length < 2) {
+        $results.addClass('hidden').empty();
+
+        return;
+    }
+
+    if (searchRequest) {
+        searchRequest.abort();
+    }
+
+    searchRequest = $.get($form.data('search-url'), { q: term })
+        .done((response) => renderResults(response.results || []))
+        .fail((xhr, status) => {
+            if (status !== 'abort') {
+                $results
+                    .text('Pencarian user ESA gagal. Periksa koneksi DB_200.')
+                    .removeClass('hidden');
+            }
+        });
+}
+
+$search.on('input', () => {
+    window.clearTimeout(searchDelay);
+    searchDelay = window.setTimeout(searchUsers, 250);
 });
 
-// Cegah klik ganda saat form dikirim
+$(document).on('click', (event) => {
+    if (!$(event.target).closest('#esa-user-search, #esa-user-results').length) {
+        $results.addClass('hidden');
+    }
+});
+
 $form.on('submit', () => {
+    if ($search.length && !$sourceId.val()) {
+        $search.trigger('focus');
+        $results
+            .text('Pilih identitas dari hasil pencarian ESA terlebih dahulu.')
+            .removeClass('hidden');
+
+        return false;
+    }
+
     $submit.prop('disabled', true);
     $label.text('Menyimpan...');
 });
 
-// Tombol "kembali" browser memulihkan halaman dari cache dalam keadaan terkunci
 $(window).on('pageshow', () => {
     $submit.prop('disabled', false);
     $label.text('Simpan');
