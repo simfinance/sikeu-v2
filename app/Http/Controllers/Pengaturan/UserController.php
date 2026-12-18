@@ -79,14 +79,20 @@ class UserController extends Controller
     public function store(UserRequest $request, EsaUserDirectory $directory): RedirectResponse
     {
         $source = $directory->find($request->integer('esa_user_id'));
+        $directory->assertAvailable($source);
 
         $user = User::create(array_merge($request->userData(), [
             'esa_user_id' => $source->id,
             'name' => $source->nama,
             'username' => Str::lower($source->user),
             'email' => Str::lower($source->email),
-            'password' => $source->password,
+            'password' => Str::random(64),
         ]));
+
+        // Simpan hash ESA apa adanya, tanpa melewati cast hashed milik model.
+        DB::table('users')->where('id', $user->getKey())->update([
+            'password' => $source->password,
+        ]);
 
         return redirect()
             ->route('users.index')
@@ -101,17 +107,27 @@ class UserController extends Controller
         if (! $user->esa_user_id)
         {
             $source = $directory->find($request->integer('esa_user_id'));
+            $directory->assertAvailable($source, $user->getKey());
 
             $data = array_merge($data, [
                 'esa_user_id' => $source->id,
                 'name' => $source->nama,
                 'username' => Str::lower($source->user),
                 'email' => Str::lower($source->email),
+                'password' => Str::random(64),
+            ]);
+
+            $user->fill($data)->save();
+
+            // Salin hash ESA apa adanya, tanpa re-hash.
+            DB::table('users')->where('id', $user->getKey())->update([
                 'password' => $source->password,
             ]);
         }
-
-        $user->fill($data)->save();
+        else
+        {
+            $user->fill($data)->save();
+        }
 
         if ($deactivating)
         {
