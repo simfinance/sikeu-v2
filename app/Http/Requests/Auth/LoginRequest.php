@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -28,26 +31,47 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $credentials = [
-            'username'  => $this->string('username')->toString(),
-            'password'  => $this->string('password')->toString(),
-            'is_active' => true, // user nonaktif otomatis gagal
-        ];
+        $username = Str::lower($this->string('username')->toString());
+        $source = DB::connection('db200')
+            ->table('users')
+            ->where('user', $username)
+            ->first(['id', 'password']);
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        $user = $source === null
+            ? null
+            : User::query()
+                ->where('esa_user_id', $source->id)
+                ->where('is_active', true)
+                ->first();
+
+        $validPassword = $source !== null
+            && is_string($source->password)
+            && $source->password !== ''
+            && Hash::check($this->string('password')->toString(), $source->password);
+
+        if (! $user || ! $validPassword)
+        {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'username' => 'Username atau password salah, atau akun tidak aktif.',
+                'username' => 'Username atau password ESA salah, atau akun SIKEU tidak aktif/belum terhubung.',
             ]);
         }
+
+        // Simpan hash terbaru dari ESA. Hash tidak pernah dikirim ke browser.
+        $user->forceFill([
+            'password' => $source->password,
+        ])->save();
+
+        Auth::login($user, $this->boolean('remember'));
 
         RateLimiter::clear($this->throttleKey());
     }
 
     private function ensureIsNotRateLimited(): void
     {
-        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5)) {
+        if (! RateLimiter::tooManyAttempts($this->throttleKey(), 5))
+        {
             return;
         }
 
@@ -63,7 +87,7 @@ class LoginRequest extends FormRequest
     private function throttleKey(): string
     {
         return Str::transliterate(
-            Str::lower($this->string('username')->toString()).'|'.$this->ip()
+            Str::lower($this->string('username')->toString()) . '|' . $this->ip()
         );
     }
 }
