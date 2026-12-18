@@ -147,7 +147,7 @@ class UserController extends Controller
         if ($user->login_locked_at === null)
         {
             return response()->json([
-                'message' => "Akun \\\"{$user->name}\\\" tidak sedang diblokir.",
+                'message' => sprintf('Akun "%s" tidak sedang diblokir.', $user->name),
             ], 422);
         }
 
@@ -159,7 +159,7 @@ class UserController extends Controller
         ])->save();
 
         return response()->json([
-            'message' => "Blokir login untuk \\\"{$user->name}\\\" berhasil dirilis. User dapat mencoba login kembali.",
+            'message' => sprintf('Blokir login untuk "%s" berhasil dirilis. User dapat mencoba login kembali.', $user->name),
         ]);
     }
 
