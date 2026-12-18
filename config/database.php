@@ -37,7 +37,7 @@ return [
             'url' => env('ESA_DB_URL'),
             'host' => env('ESA_DB_HOST', '127.0.0.1'),
             'port' => env('ESA_DB_PORT', '3306'),
-            'database' => env('ESA_DB_DATABASE', 'db_200'),
+            'database' => env('ESA_DB_DATABASE', 'DB_200'),
             'username' => env('ESA_DB_USERNAME', ''),
             'password' => env('ESA_DB_PASSWORD', ''),
             'unix_socket' => env('ESA_DB_SOCKET', ''),
