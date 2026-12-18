@@ -65,8 +65,8 @@ class EsaUserDirectory
 
     public function assertAvailable(stdClass $source, ?int $ignoreUserId = null): void
     {
-        $username = mb_strtolower(trim((string) $source->user));
-        $email = mb_strtolower(trim((string) $source->email));
+        $username = trim((string) $source->user);
+        $email = trim((string) $source->email);
 
         $exists = DB::table('users')
             ->where(function (Builder $query) use ($username, $email): void
