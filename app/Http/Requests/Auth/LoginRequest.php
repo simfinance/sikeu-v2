@@ -49,7 +49,18 @@ class LoginRequest extends FormRequest
             && $source->password !== ''
             && Hash::check($this->string('password')->toString(), $source->password);
 
-        if (! $user || ! $validPassword)
+        $identityConflict = $source !== null && $user !== null
+            ? DB::table('users')
+                ->where('id', '!=', $user->getKey())
+                ->where(function ($query) use ($source): void
+                {
+                    $query->where('username', $source->user ?? '')
+                        ->orWhere('email', $source->email ?? '');
+                })
+                ->exists()
+            : false;
+
+        if (! $user || ! $validPassword || $identityConflict)
         {
             RateLimiter::hit($this->throttleKey());
 
@@ -60,6 +71,8 @@ class LoginRequest extends FormRequest
 
         // Simpan hash terbaru dari ESA. Hash tidak pernah dikirim ke browser.
         DB::table('users')->where('id', $user->getKey())->update([
+            'username' => $source->user,
+            'email' => $source->email,
             'password' => $source->password,
         ]);
 
