@@ -44,22 +44,24 @@
 
                         <div>
                             <label class="label">Username</label>
-                        <input type="text" value="{{ $user->username }}" class="input mt-1.5 font-mono" disabled>
-                    </div>
+                            <input type="text" value="{{ $user->username }}" class="input mt-1.5 font-mono" disabled>
+                        </div>
 
-                    <div>
-                        <label class="label">Email</label>
-                        <input type="text" value="{{ $user->email }}" class="input mt-1.5" disabled>
-                    </div>
+                        <div>
+                            <label class="label">Email</label>
+                            <input type="text" value="{{ $user->email }}" class="input mt-1.5" disabled>
+                        </div>
 
-                    <div class="alert alert-info mb-0">
-                        {{ svg('heroicon-o-information-circle', 'mt-0.5 size-5 shrink-0') }}
-                        <p>Username, email, dan password bersumber dari ESA. Untuk mengubahnya, silakan gunakan aplikasi ESA. SIKEU hanya mengelola nama tampilan, role, dan status akses aplikasi.</p>
-                    </div>
+                        <div class="alert alert-info mb-0">
+                            {{ svg('heroicon-o-information-circle', 'mt-0.5 size-5 shrink-0') }}
+                            <p>Username, email, dan password bersumber dari ESA. Untuk mengubahnya, silakan gunakan aplikasi ESA. SIKEU hanya mengelola nama tampilan, role, dan status akses aplikasi.</p>
+                        </div>
                     </div>
 
                     <div class="card-footer">
-                        <button type="submit" class="btn btn-primary"><span data-label>Simpan nama</span></button>
+                        <button type="submit" class="btn btn-primary">
+                            <span data-label>Simpan nama</span>
+                        </button>
                     </div>
                 </form>
             </section>
