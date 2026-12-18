@@ -1,17 +1,17 @@
 <?php
 
-namespace App\\Http\\Requests\\Auth;
+namespace App\Http\Requests\Auth;
 
-use App\\Models\\LogAuth;
-use App\\Models\\User;
-use Illuminate\\Auth\\Events\\Lockout;
-use Illuminate\\Foundation\\Http\\FormRequest;
-use Illuminate\\Support\\Facades\\Auth;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Support\\Facades\\RateLimiter;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\LogAuth;
+use App\Models\User;
+use Illuminate\Auth\Events\Lockout;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
