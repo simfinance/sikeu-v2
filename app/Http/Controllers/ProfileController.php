@@ -34,32 +34,12 @@ class ProfileController extends Controller
 
     public function update(UpdateProfileRequest $request): RedirectResponse
     {
-        $user = $request->user();
-
-        $user->update($request->validated());
-
-        return redirect()
-            ->route('profile.edit')
-            ->with($user->wasChanged() ? 'success' : 'status', $user->wasChanged() ? 'Profil berhasil diperbarui.' : 'Tidak ada perubahan untuk disimpan.');
+        abort(403, 'Identitas akun dikelola melalui aplikasi ESA.');
     }
 
     public function password(UpdatePasswordRequest $request): RedirectResponse
     {
-        $user = $request->user();
-
-        // Password di-hash oleh cast 'hashed'. Token "Ingat saya" diputar agar cookie lama tidak berlaku lagi.
-        $user->forceFill([
-            'password'       => $request->validated('password'),
-            'remember_token' => Str::random(60),
-        ])->save();
-
-        // ID sesi diganti dan yang lama dihapus (mencegah pemakaian ulang ID lama), lalu sesi lain diakhiri
-        $request->session()->regenerate(true);
-        $ended = $this->sessions->endOthers($user, $request->session()->getId());
-
-        return redirect()
-            ->route('profile.edit')
-            ->with('success', 'Password berhasil diubah.'.($ended > 0 ? " {$ended} sesi di perangkat lain diakhiri." : ''));
+        abort(403, 'Password hanya dapat diubah melalui aplikasi ESA.');
     }
 
     /** Akhiri semua sesi di perangkat lain (AJAX). Sesi yang sedang dipakai tetap aktif. */
