@@ -78,7 +78,7 @@ class UserController extends Controller
 
     public function store(UserRequest $request, EsaUserDirectory $directory): RedirectResponse
     {
-        $source = $directory->find($request->integer('esa_user_id'));
+        $source = $directory->find($request->integer('esa_source_id'));
         $directory->assertAvailable($source);
 
         $user = User::create(array_merge($request->userData(), [
@@ -98,7 +98,7 @@ class UserController extends Controller
             ->with('success', "User \"{$user->name}\" berhasil ditambahkan.");
     }
 
-    public function update(UserRequest $request, User $user, EsaUserDirectory $directory): RedirectResponse
+    public function update(UserRequest $request, User $user): RedirectResponse
     {
         $data = $request->userData();
         $deactivating = $user->is_active && array_key_exists('is_active', $data) && ! $data['is_active'];
