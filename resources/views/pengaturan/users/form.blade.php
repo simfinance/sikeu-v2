@@ -2,7 +2,7 @@
     $isEdit = $user !== null;
     $selectedRole = (string) old('role_id', $user?->role_id ?? '');
     $isActive = (bool) old('is_active', $isEdit ? $user->is_active : true);
-    $needsEsaLink = ! $isEdit || ! $user->esa_user_id;
+    $needsEsaLink = ! $isEdit;
 
     $subtitle = $isEdit
         ? 'Kelola role dan status akun "' . $user->name . '".'
