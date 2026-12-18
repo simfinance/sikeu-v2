@@ -84,8 +84,8 @@ class UserController extends Controller
         $user = User::create(array_merge($request->userData(), [
             'esa_user_id' => $source->id,
             'name' => $source->nama,
-            'username' => Str::lower($source->user),
-            'email' => Str::lower($source->email),
+            'username' => $source->user,
+            'email' => $source->email,
             'password' => Str::random(64),
         ]));
 
@@ -112,8 +112,8 @@ class UserController extends Controller
             $data = array_merge($data, [
                 'esa_user_id' => $source->id,
                 'name' => $source->nama,
-                'username' => Str::lower($source->user),
-                'email' => Str::lower($source->email),
+                'username' => $source->user,
+                'email' => $source->email,
                 'password' => Str::random(64),
             ]);
 
