@@ -35,23 +35,18 @@ class UserRequest extends FormRequest
 
         $rules = [];
 
-        if ($target !== null && $target->esa_user_id)
+        if ($target !== null)
         {
             $rules['name'] = ['required', 'string', 'max:100'];
+            $rules['esa_user_id'] = ['prohibited'];
         }
-
-        if ($target === null || ! $target->esa_user_id)
+        else
         {
             $rules['esa_user_id'] = [
                 'required',
                 'integer',
                 'exists:db200.users,id',
-                Rule::unique('users', 'esa_user_id')->ignore($target?->getKey()),
             ];
-        }
-        else
-        {
-            $rules['esa_user_id'] = ['prohibited'];
         }
 
         if ($this->isSelf())
@@ -133,7 +128,7 @@ class UserRequest extends FormRequest
     {
         $data = [];
 
-        if ($this->target()?->esa_user_id)
+        if ($this->target() !== null)
         {
             $data['name'] = (string) $this->validated('name');
         }
