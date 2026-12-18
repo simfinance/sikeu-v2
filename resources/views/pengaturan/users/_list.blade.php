@@ -42,6 +42,9 @@
                               @class(['badge', 'badge-green' => $u->is_active, 'badge-gray' => ! $u->is_active])>
                             {{ $u->is_active ? 'Aktif' : 'Nonaktif' }}
                         </span>
+                        @if ($row['isLoginLocked'])
+                            <span class="badge badge-red" title="Diblokir setelah 3 kali salah memasukkan password">Login diblokir</span>
+                        @endif
                     </td>
 
                     <td class="whitespace-nowrap text-slate-500">
@@ -54,6 +57,15 @@
 
                     <td>
                         <div class="flex items-center justify-end gap-1.5">
+                            @if (auth()->user()->isSuperAdmin() && $row['isLoginLocked'])
+                                <button type="button" class="btn btn-secondary btn-sm"
+                                        data-login-unlock
+                                        data-url="{{ route('users.login-lock.release', $u) }}"
+                                        data-name="{{ $u->name }}">
+                                    Rilis Blokir
+                                </button>
+                            @endif
+
                             @if ($row['canManage'])
                                 <a href="{{ route('users.edit', $u) }}" class="btn btn-secondary btn-sm">Ubah</a>
                             @else
