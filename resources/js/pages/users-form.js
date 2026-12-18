@@ -6,7 +6,7 @@ const $label = $submit.find('[data-label]');
 const $search = $('#esa-user-search');
 const $results = $('#esa-user-results');
 const $selected = $('#esa-selected');
-const $sourceId = $('#esa_user_id');
+const $sourceId = $('#esa_source_id');
 
 let searchRequest = null;
 let searchDelay = null;
