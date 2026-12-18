@@ -35,7 +35,7 @@ class LoginRequest extends FormRequest
         $source = DB::connection('db200')
             ->table('users')
             ->where('user', $username)
-            ->first(['id', 'password']);
+            ->first(['id', 'user', 'email', 'password']);
 
         $user = $source === null
             ? null
@@ -44,7 +44,11 @@ class LoginRequest extends FormRequest
                 ->where('is_active', true)
                 ->first();
 
-        $validPassword = $source !== null
+        $validIdentity = $source !== null
+            && trim((string) $source->user) !== ''
+            && trim((string) $source->email) !== '';
+
+        $validPassword = $validIdentity
             && is_string($source->password)
             && $source->password !== ''
             && Hash::check($this->string('password')->toString(), $source->password);
