@@ -175,3 +175,38 @@ $(document).on('click', '[data-user-delete]', async function () {
         })
         .fail(() => $button.prop('disabled', false));
 });
+
+// Rilis blokir login hanya tersedia untuk Super Admin.
+$(document).on('click', '[data-login-unlock]', async function () {
+    const $button = $(this);
+
+    if ($button.prop('disabled')) {
+        return;
+    }
+
+    const name = String($button.data('name'));
+    const confirmed = await confirmDialog({
+        title: 'Rilis blokir login?',
+        message: `Blokir login untuk user "${name}" akan dibuka dan penghitung kesalahan direset.`,
+        confirmText: 'Ya, rilis blokir',
+    });
+
+    if (!confirmed) {
+        return;
+    }
+
+    $button.prop('disabled', true);
+
+    $.ajax({
+        url: $button.data('url'),
+        method: 'PATCH',
+    })
+        .done((response) => {
+            toast(response.message, 'success');
+            load(page);
+        })
+        .fail((xhr) => {
+            toast(xhr.responseJSON?.message ?? 'Blokir login gagal dirilis.', 'error');
+            $button.prop('disabled', false);
+        });
+});
