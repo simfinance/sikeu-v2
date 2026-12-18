@@ -21,10 +21,10 @@ class UserRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('esa_user_id')))
+        if (is_string($this->input('esa_source_id')))
         {
             $this->merge([
-                'esa_user_id' => trim($this->input('esa_user_id')),
+                'esa_source_id' => trim($this->input('esa_source_id')),
             ]);
         }
     }
@@ -38,11 +38,11 @@ class UserRequest extends FormRequest
         if ($target !== null)
         {
             $rules['name'] = ['required', 'string', 'max:100'];
-            $rules['esa_user_id'] = ['prohibited'];
+            $rules['esa_source_id'] = ['prohibited'];
         }
         else
         {
-            $rules['esa_user_id'] = [
+            $rules['esa_source_id'] = [
                 'required',
                 'integer',
                 'exists:db200.users,id',
@@ -107,7 +107,7 @@ class UserRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'esa_user_id' => 'identitas ESA',
+            'esa_source_id' => 'identitas ESA',
             'name' => 'nama lengkap',
             'role_id' => 'role',
             'is_active' => 'status',
@@ -117,9 +117,8 @@ class UserRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'esa_user_id.required' => 'Pilih identitas dari ESA terlebih dahulu.',
-            'esa_user_id.exists' => 'Identitas ESA yang dipilih tidak tersedia.',
-            'esa_user_id.unique' => 'Identitas ESA tersebut sudah terhubung ke akun SIKEU.',
+            'esa_source_id.required' => 'Pilih identitas dari ESA terlebih dahulu.',
+            'esa_source_id.exists' => 'Identitas ESA yang dipilih tidak tersedia.',
             'role_id.exists' => 'Role yang dipilih tidak tersedia.',
         ];
     }
