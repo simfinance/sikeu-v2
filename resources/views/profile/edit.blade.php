@@ -22,18 +22,28 @@
     <div class="detail-grid">
         <div class="detail-main">
             <section class="card">
-                <div class="card-header">
-                    <h2 class="card-title">Identitas akun</h2>
-                </div>
+                <form method="POST" action="{{ route('profile.update') }}" data-lock novalidate>
+                    @csrf
+                    @method('PUT')
 
-                <div class="card-body space-y-4">
-                    <div>
-                        <label class="label">Nama lengkap</label>
-                        <input type="text" value="{{ $user->name }}" class="input mt-1.5" disabled>
+                    <div class="card-header">
+                        <h2 class="card-title">Identitas akun</h2>
                     </div>
 
-                    <div>
-                        <label class="label">Username</label>
+                    <div class="card-body space-y-4">
+                        <div>
+                            <label for="name" class="label">Nama tampilan</label>
+                            <input id="name" name="name" type="text" value="{{ old('name', $user->name) }}"
+                                   maxlength="100" required
+                                   @class(['input mt-1.5', 'input-error' => $errors->has('name')])>
+                            @error('name')
+                                <p class="field-error">{{ $message }}</p>
+                            @enderror
+                            <p class="field-hint">Nama tampilan SIKEU dapat disesuaikan di sini.</p>
+                        </div>
+
+                        <div>
+                            <label class="label">Username</label>
                         <input type="text" value="{{ $user->username }}" class="input mt-1.5 font-mono" disabled>
                     </div>
 
@@ -44,9 +54,14 @@
 
                     <div class="alert alert-info mb-0">
                         {{ svg('heroicon-o-information-circle', 'mt-0.5 size-5 shrink-0') }}
-                        <p>Nama, username, email, dan password bersumber dari ESA. Untuk mengubahnya, silakan gunakan aplikasi ESA. SIKEU hanya mengelola role dan status akses aplikasi.</p>
+                        <p>Username, email, dan password bersumber dari ESA. Untuk mengubahnya, silakan gunakan aplikasi ESA. SIKEU hanya mengelola nama tampilan, role, dan status akses aplikasi.</p>
                     </div>
-                </div>
+                    </div>
+
+                    <div class="card-footer">
+                        <button type="submit" class="btn btn-primary"><span data-label>Simpan nama</span></button>
+                    </div>
+                </form>
             </section>
         </div>
 
