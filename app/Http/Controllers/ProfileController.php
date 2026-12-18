@@ -34,7 +34,12 @@ class ProfileController extends Controller
 
     public function update(UpdateProfileRequest $request): RedirectResponse
     {
-        abort(403, 'Identitas akun dikelola melalui aplikasi ESA.');
+        $user = $request->user();
+        $user->update($request->validated());
+
+        return redirect()
+            ->route('profile.edit')
+            ->with('success', $user->wasChanged() ? 'Nama tampilan berhasil diperbarui.' : 'Tidak ada perubahan untuk disimpan.');
     }
 
     public function password(UpdatePasswordRequest $request): RedirectResponse
