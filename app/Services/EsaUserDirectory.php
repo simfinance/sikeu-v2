@@ -56,7 +56,7 @@ class EsaUserDirectory
         )
         {
             throw ValidationException::withMessages([
-                'esa_user_id' => 'Identitas ESA tidak ditemukan atau data username, nama, email, dan password belum lengkap.',
+                'esa_source_id' => 'Identitas ESA tidak ditemukan atau data username, nama, email, dan password belum lengkap.',
             ]);
         }
 
@@ -80,7 +80,7 @@ class EsaUserDirectory
         if ($exists)
         {
             throw ValidationException::withMessages([
-                'esa_user_id' => 'Username atau email dari ESA sudah digunakan oleh akun SIKEU lain, termasuk akun yang telah dihapus.',
+                'esa_source_id' => 'Username atau email dari ESA sudah digunakan oleh akun SIKEU lain, termasuk akun yang telah dihapus.',
             ]);
         }
     }
