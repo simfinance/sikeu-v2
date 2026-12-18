@@ -66,8 +66,14 @@
                         </div>
                     @else
                         <div>
-                            <label class="label">Nama lengkap</label>
-                            <input type="text" value="{{ $user->name }}" class="input mt-1.5" disabled>
+                            <label for="name" class="label">Nama tampilan</label>
+                            <input id="name" name="name" type="text" value="{{ old('name', $user->name) }}"
+                                   maxlength="100" required
+                                   @class(['input mt-1.5', 'input-error' => $errors->has('name')])>
+                            @error('name')
+                                <p class="field-error">{{ $message }}</p>
+                            @enderror
+                            <p class="field-hint">Nama tampilan SIKEU dapat disesuaikan. Username, email, dan password tetap dikelola melalui ESA.</p>
                         </div>
 
                         <div>
