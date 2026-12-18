@@ -1,0 +1,181 @@
+/* Gaya halaman Log Error (daftar dan detail). Dimuat hanya di resources/views/pengaturan/log-error/*. */
+@reference '../app.css';
+
+/* ---------- Daftar ---------- */
+
+/* Saat daftar dimuat ulang lewat AJAX: memudar dan tidak bisa diklik */
+#error-list {
+    @apply transition-opacity duration-150;
+}
+
+#error-list[aria-busy='true'] {
+    @apply pointer-events-none opacity-60;
+}
+
+.err-title {
+    @apply font-mono text-[13px] font-semibold text-slate-900 hover:text-brand-700 hover:underline;
+}
+
+.err-message {
+    @apply mt-0.5 line-clamp-2 max-w-xl text-[13px] text-slate-600;
+    overflow-wrap: anywhere;
+}
+
+.err-location {
+    @apply mt-0.5 max-w-xl truncate font-mono text-[11px] text-slate-400;
+}
+
+.err-code {
+    @apply rounded-md bg-slate-100 px-1.5 py-0.5 font-mono text-xs font-medium tracking-wider text-slate-700 ring-1 ring-slate-200;
+}
+
+.err-count {
+    @apply font-mono text-[13px] font-semibold text-slate-800 tabular-nums;
+}
+
+/* Error yang sudah selesai tampil lebih pudar */
+.row-resolved .err-title,
+.row-resolved .err-message {
+    @apply text-slate-400;
+}
+
+/* Hasil pencarian di file log */
+.file-hit-panel {
+    @apply border-b border-slate-200 bg-amber-50/40;
+}
+
+.file-hit-head {
+    @apply flex items-start gap-2.5 px-4 py-3 text-[13px] text-amber-900;
+}
+
+.file-hit {
+    @apply border-t border-amber-100 px-4 py-3;
+}
+
+.file-hit-meta {
+    @apply mb-1.5 font-mono text-[11px] text-slate-500;
+}
+
+/* ---------- Detail ---------- */
+.detail-grid {
+    @apply grid items-start gap-3 xl:grid-cols-3;
+}
+
+.detail-main {
+    @apply min-w-0 space-y-3 xl:col-span-2;
+}
+
+.detail-side {
+    @apply min-w-0 space-y-3;
+}
+
+.code-block {
+    @apply overflow-x-auto rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-800 ring-1 ring-slate-200;
+    overflow-wrap: anywhere;
+}
+
+.meta-list {
+    @apply grid grid-cols-2 gap-x-4 gap-y-3 text-[13px];
+}
+
+.meta-list dt,
+.kv dt {
+    @apply text-[11px] font-semibold tracking-wide text-slate-500 uppercase;
+}
+
+.meta-list dd,
+.kv dd {
+    @apply mt-0.5 text-slate-800;
+    overflow-wrap: anywhere;
+}
+
+.kv > div {
+    @apply border-b border-slate-100 py-2 first:pt-0 last:border-b-0 last:pb-0;
+}
+
+.mono {
+    @apply font-mono text-xs;
+}
+
+/* Saran perbaikan */
+.advice {
+    @apply border-b border-slate-100 px-4 py-3 last:border-b-0;
+}
+
+.advice-title {
+    @apply flex items-center gap-2 text-[13px] font-semibold text-slate-900;
+}
+
+.advice-cause {
+    @apply mt-1 text-[13px] leading-relaxed text-slate-600;
+}
+
+.advice-steps {
+    @apply mt-2 list-decimal space-y-1 pl-5 text-[13px] leading-relaxed text-slate-700;
+}
+
+.cmd {
+    @apply mt-2 flex items-center gap-2 rounded-lg bg-slate-50 py-1 pr-1 pl-3 ring-1 ring-slate-200;
+}
+
+.cmd code {
+    @apply min-w-0 flex-1 overflow-x-auto font-mono text-xs whitespace-nowrap text-slate-800;
+}
+
+/* Stack trace */
+.frame {
+    @apply flex gap-3 border-b border-slate-100 px-4 py-2;
+}
+
+.frame-num {
+    @apply w-8 shrink-0 pt-0.5 text-right font-mono text-[11px] text-slate-400;
+}
+
+.frame-body {
+    @apply min-w-0 flex-1;
+}
+
+.frame-file {
+    @apply font-mono text-xs text-slate-800;
+    overflow-wrap: anywhere;
+}
+
+.frame-call {
+    @apply mt-0.5 font-mono text-[11px] text-slate-500;
+    overflow-wrap: anywhere;
+}
+
+/* Frame kode aplikasi disorot dengan penanda warna tema */
+.frame-app {
+    @apply bg-brand-50/50;
+    box-shadow: inset 3px 0 0 var(--sakti-primary);
+}
+
+.frame-app .frame-file {
+    @apply font-semibold text-brand-700;
+}
+
+.frame-view {
+    @apply bg-amber-50/40;
+    box-shadow: inset 3px 0 0 #f59e0b;
+}
+
+.frame-vendor .frame-file {
+    @apply text-slate-500;
+}
+
+.frame-group > summary {
+    @apply flex cursor-pointer list-none items-center gap-2 border-b border-slate-100 bg-slate-50/60 px-4 py-2 text-xs text-slate-500 select-none hover:bg-slate-100/60;
+}
+
+.frame-group > summary::-webkit-details-marker {
+    display: none;
+}
+
+.frame-group[open] .frame-group-chevron {
+    @apply rotate-90;
+}
+
+.frame-group-chevron {
+    @apply transition-transform;
+}

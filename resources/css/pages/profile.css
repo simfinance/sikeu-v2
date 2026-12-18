@@ -1,0 +1,41 @@
+/* Gaya halaman Profil. Dimuat hanya di resources/views/profile/edit.blade.php. */
+@reference '../app.css';
+
+/* Daftar aturan password: penanda abu-abu berubah hijau saat terpenuhi */
+.rule-list {
+    @apply mt-2 grid gap-1 text-xs text-slate-500 sm:grid-cols-2;
+}
+
+.rule {
+    @apply flex items-center gap-1.5 transition-colors;
+}
+
+.rule::before {
+    content: '';
+    @apply size-1.5 shrink-0 rounded-full bg-slate-300 transition-colors;
+}
+
+.rule[data-ok='true'] {
+    @apply text-emerald-700;
+}
+
+.rule[data-ok='true']::before {
+    @apply bg-emerald-500;
+}
+
+/* Sesi login */
+.session-item {
+    @apply flex items-start gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0;
+}
+
+.session-icon {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500;
+}
+
+.session-current {
+    @apply bg-brand-50/40;
+}
+
+.session-current .session-icon {
+    @apply bg-brand-50 text-brand-600;
+}

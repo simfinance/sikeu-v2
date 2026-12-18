@@ -1,0 +1,328 @@
+/*
+ * Komponen UI global. Dipakai langsung di Blade: <button class="btn btn-primary">.
+ * Mengubah tampilan semua tombol, input, kartu, dan seterusnya cukup dari file ini.
+ * Gaya yang hanya dipakai satu halaman TIDAK ditaruh di sini, tapi di resources/css/pages/.
+ */
+@layer components {
+    /* ---------- Tombol ---------- */
+    .btn {
+        @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    /* :not(:disabled) berlaku juga untuk <a class="btn">, tidak seperti :enabled */
+    .btn:not(:disabled):active {
+        transform: translateY(1px);
+    }
+
+    .btn-primary {
+        @apply relative overflow-hidden bg-linear-to-r from-brand-600 to-accent-600 text-white hover:from-brand-500 hover:to-accent-500;
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.22),
+            0 6px 14px -6px color-mix(in oklab, var(--sakti-primary) 65%, transparent);
+    }
+
+    /* Sorot cahaya yang menyapu tombol saat disorot */
+    .btn-primary::after {
+        content: '';
+        @apply pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-linear-to-r from-transparent via-white/35 to-transparent opacity-0;
+    }
+
+    .btn-secondary {
+        @apply bg-white text-slate-700 shadow-xs ring-1 ring-slate-300/90 ring-inset hover:bg-slate-50 hover:ring-slate-400/70;
+    }
+
+    .btn-danger {
+        @apply bg-red-600 text-white hover:bg-red-500 focus-visible:outline-red-600;
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.18),
+            0 6px 14px -6px rgb(220 38 38 / 0.55);
+    }
+
+    .btn-ghost {
+        @apply text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+    }
+
+    .btn-sm {
+        @apply h-7 gap-1 rounded-md px-2.5 text-xs;
+    }
+
+    .btn-icon {
+        @apply size-8 px-0;
+    }
+
+    /* ---------- Form ---------- */
+    .label {
+        @apply block text-[11px] font-semibold tracking-[0.06em] text-slate-500 uppercase;
+    }
+
+    .input {
+        @apply block h-9 w-full rounded-lg border border-slate-300/90 bg-white px-3 text-[13px] text-slate-900 shadow-xs transition placeholder:text-slate-400 hover:border-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 focus:outline-hidden disabled:bg-slate-100 disabled:text-slate-500;
+    }
+
+    textarea.input {
+        @apply h-auto py-2;
+    }
+
+    select.input {
+        @apply pr-8;
+    }
+
+    /* Harus setelah .input agar menimpa warna border dan ring */
+    .input-error {
+        @apply border-red-400 hover:border-red-400 focus:border-red-500 focus:ring-red-500/15;
+    }
+
+    .checkbox {
+        @apply size-4 rounded border-slate-300 accent-brand-600;
+    }
+
+    .field-error {
+        @apply mt-1 text-[13px] text-red-600;
+    }
+
+    .field-hint {
+        @apply mt-1 text-xs text-slate-500;
+    }
+
+    /* ---------- Kartu ---------- */
+    .card {
+        @apply relative rounded-xl bg-white/95 shadow-card ring-1 ring-slate-900/5;
+    }
+
+    /* Border gradasi tipis (primer ke aksen) yang hanya terlihat di dua pojok */
+    .card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        padding: 1px;
+        border-radius: inherit;
+        pointer-events: none;
+        background: linear-gradient(
+            140deg,
+            color-mix(in oklab, var(--sakti-primary) 38%, transparent),
+            transparent 32%,
+            transparent 68%,
+            color-mix(in oklab, var(--sakti-accent) 32%, transparent)
+        );
+        -webkit-mask:
+            linear-gradient(#000 0 0) content-box,
+            linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+            linear-gradient(#000 0 0) content-box,
+            linear-gradient(#000 0 0);
+        mask-composite: exclude;
+    }
+
+    .card-header {
+        @apply flex flex-wrap items-center justify-between gap-2 rounded-t-xl border-b border-slate-100 bg-linear-to-b from-slate-50/80 to-white/0 px-4 py-2.5;
+    }
+
+    .card-title {
+        @apply text-[13px] font-semibold tracking-tight text-slate-900;
+    }
+
+    .card-body {
+        @apply p-4;
+    }
+
+    .card-footer {
+        @apply flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-4 py-2.5;
+    }
+
+    /* ---------- Tabel ---------- */
+    .table-wrap {
+        @apply overflow-x-auto;
+    }
+
+    /* Tabel di dalam kartu mengikuti lengkung sudut kartu */
+    .card > .table-wrap:first-child {
+        @apply rounded-t-xl;
+    }
+
+    .data-table {
+        @apply w-full text-left text-[13px];
+    }
+
+    .data-table th {
+        @apply border-b border-slate-200/80 bg-slate-50/80 px-3 py-2 font-mono text-[10.5px] font-medium tracking-[0.1em] whitespace-nowrap text-slate-500 uppercase;
+    }
+
+    .data-table td {
+        @apply border-b border-slate-100 px-3 py-2 align-middle text-slate-700;
+    }
+
+    .data-table tbody tr {
+        @apply transition-colors;
+    }
+
+    .data-table tbody tr:hover {
+        @apply bg-brand-50/40;
+    }
+
+    /* Penanda warna tema di tepi kiri baris yang disorot */
+    .data-table tbody tr:hover td:first-child {
+        box-shadow: inset 3px 0 0 var(--sakti-primary);
+    }
+
+    .data-table tbody tr:last-child td {
+        @apply border-b-0;
+    }
+
+    .empty-state {
+        @apply px-6 py-8 text-center text-[13px] text-slate-500;
+    }
+
+    /* ---------- Badge ---------- */
+    .badge {
+        @apply inline-flex items-center gap-1 rounded-md px-1.5 py-px text-[11px] font-medium ring-1 ring-inset;
+    }
+
+    .badge-gray {
+        @apply bg-slate-100 text-slate-700 ring-slate-500/20;
+    }
+
+    .badge-green {
+        @apply bg-emerald-50 text-emerald-700 ring-emerald-600/20;
+    }
+
+    .badge-amber {
+        @apply bg-amber-50 text-amber-800 ring-amber-600/20;
+    }
+
+    .badge-red {
+        @apply bg-red-50 text-red-700 ring-red-600/20;
+    }
+
+    .badge-brand {
+        @apply bg-brand-50 text-brand-700 ring-brand-600/20;
+    }
+
+    /* ---------- Alert (pesan flash dari server) ---------- */
+    .alert {
+        @apply mb-3 flex items-start gap-2.5 rounded-lg border border-l-4 px-3.5 py-2.5 text-[13px];
+    }
+
+    .alert-success {
+        @apply border-emerald-200 border-l-emerald-500 bg-emerald-50/80 text-emerald-800;
+    }
+
+    .alert-error {
+        @apply border-red-200 border-l-red-500 bg-red-50/80 text-red-800;
+    }
+
+    .alert-warning {
+        @apply border-amber-200 border-l-amber-500 bg-amber-50/80 text-amber-900;
+    }
+
+    .alert-info {
+        @apply border-brand-100 border-l-brand-600 bg-brand-50/80 text-brand-700;
+    }
+
+    /* ---------- Toast (notifikasi dari AJAX, dibuat oleh core/ui.js) ---------- */
+    .toast-root {
+        @apply pointer-events-none fixed top-4 right-4 z-50 flex w-[calc(100%-2rem)] max-w-sm flex-col gap-2;
+    }
+
+    .toast {
+        @apply pointer-events-auto flex items-start gap-3 rounded-xl border-l-4 bg-white p-3 text-[13px] shadow-pop ring-1 ring-slate-900/10;
+    }
+
+    .toast-success {
+        @apply border-emerald-500;
+    }
+
+    .toast-error {
+        @apply border-red-500;
+    }
+
+    .toast-warning {
+        @apply border-amber-500;
+    }
+
+    .toast-info {
+        @apply border-brand-500;
+    }
+
+    .toast-body {
+        @apply min-w-0 flex-1;
+    }
+
+    .toast-message {
+        @apply font-medium text-slate-900;
+    }
+
+    .toast-hint {
+        @apply mt-0.5 text-slate-600;
+    }
+
+    .toast-code {
+        @apply mt-1 font-mono text-xs text-slate-500;
+    }
+
+    .toast-close {
+        @apply -mt-1 -mr-1 flex size-7 shrink-0 items-center justify-center rounded-md text-lg leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700;
+    }
+
+    /* ---------- Modal konfirmasi (elemen <dialog>, dibuat oleh core/ui.js) ---------- */
+    /* m-auto wajib: reset CSS Tailwind menghapus margin bawaan <dialog> yang membuatnya berada di tengah */
+    .modal {
+        @apply m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-0 text-slate-900 shadow-pop ring-1 ring-slate-900/10;
+    }
+
+    .modal::backdrop {
+        @apply bg-slate-900/40 backdrop-blur-xs;
+    }
+
+    .modal-body {
+        @apply p-5;
+    }
+
+    .modal-title {
+        @apply text-base font-semibold tracking-tight text-slate-900;
+    }
+
+    .modal-text {
+        @apply mt-1.5 text-[13px] leading-relaxed text-slate-600;
+    }
+
+    .modal-actions {
+        @apply flex justify-end gap-2 rounded-b-2xl border-t border-slate-100 bg-slate-50/80 px-5 py-3;
+    }
+}
+
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Sorot cahaya tombol utama: bergeser melintasi tombol lalu hilang */
+@keyframes sheen {
+    from {
+        opacity: 1;
+        translate: 0 0;
+    }
+
+    to {
+        opacity: 1;
+        translate: 480% 0;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .toast {
+        animation: toast-in 0.2s ease-out;
+    }
+
+    .btn-primary:not(:disabled):hover::after {
+        animation: sheen 0.8s ease-out;
+    }
+}

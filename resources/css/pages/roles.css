@@ -1,0 +1,105 @@
+/* Gaya halaman Management Role (daftar dan form). Dimuat hanya di resources/views/pengaturan/roles/*. */
+@reference '../app.css';
+
+/* ---------- Daftar role ---------- */
+.role-cell {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+.role-name {
+    @apply font-medium text-slate-800;
+}
+
+/* Kotak ikon kecil, dipakai di daftar dan di pohon akses */
+.chip-icon {
+    @apply flex size-7 shrink-0 items-center justify-center rounded-md bg-slate-100 text-slate-500;
+}
+
+.chip-icon-brand {
+    @apply bg-brand-50 text-brand-600;
+}
+
+.meter-row {
+    @apply flex items-center gap-2.5;
+}
+
+.meter-label {
+    @apply text-xs whitespace-nowrap text-slate-600 tabular-nums;
+}
+
+/* Batang akses: elemen <progress> bawaan, jadi lebar tidak perlu atribut style */
+.meter {
+    @apply h-1.5 w-28 shrink-0 appearance-none overflow-hidden rounded-full border-0 bg-slate-200;
+}
+
+.meter::-webkit-progress-bar {
+    background: transparent;
+}
+
+.meter::-webkit-progress-value {
+    border-radius: 9999px;
+    background-image: linear-gradient(to right, var(--sakti-primary), var(--sakti-accent));
+}
+
+.meter::-moz-progress-bar {
+    border-radius: 9999px;
+    background-image: linear-gradient(to right, var(--sakti-primary), var(--sakti-accent));
+}
+
+/* ---------- Form ---------- */
+#role-form {
+    @apply flex flex-col gap-3;
+}
+
+.access-toolbar {
+    @apply flex flex-wrap items-center gap-2;
+}
+
+/* Kartu grup berdampingan di layar lebar, jadi ruang terpakai untuk isi, bukan jarak kosong */
+.access-grid {
+    @apply grid items-start gap-3 sm:grid-cols-2 2xl:grid-cols-3;
+}
+
+.access-group {
+    @apply overflow-hidden rounded-lg border border-slate-200 bg-white;
+}
+
+.access-group-head {
+    @apply flex cursor-pointer items-center gap-2.5 border-b border-slate-100 bg-slate-50/80 px-3 py-2;
+}
+
+.access-group-name {
+    @apply text-[13px] font-semibold text-slate-900;
+}
+
+.access-group-off .access-group-name {
+    @apply text-slate-400;
+}
+
+.access-count {
+    @apply ml-auto rounded-md bg-white px-1.5 py-px font-mono text-[11px] text-slate-500 tabular-nums ring-1 ring-slate-200;
+}
+
+.access-pages {
+    @apply divide-y divide-slate-100;
+}
+
+.access-page {
+    @apply flex cursor-pointer items-center gap-2.5 px-3 py-2 transition-colors hover:bg-brand-50/50;
+}
+
+.access-page:has(input:checked) {
+    @apply bg-brand-50/60;
+}
+
+.access-page-body {
+    @apply min-w-0 flex-1;
+}
+
+.access-page-name {
+    @apply block truncate text-[13px] font-medium text-slate-800;
+}
+
+.access-page-route {
+    @apply block truncate font-mono text-[11px] text-slate-500;
+}

@@ -1,0 +1,100 @@
+/*
+ * Komponen halaman daftar dan detail yang dipakai bersama: bilah filter, kartu ringkasan,
+ * dan tata letak halaman detail. Dipakai oleh halaman User, Log Error, Log Aktivitas, dan seterusnya.
+ */
+@layer components {
+    /* ---------- Bilah pencarian dan filter ---------- */
+    .filter-bar {
+        @apply flex flex-wrap items-center gap-2 border-b border-slate-100 px-4 py-3;
+    }
+
+    .filter-search {
+        @apply relative min-w-52 flex-1 sm:max-w-xs;
+    }
+
+    .filter-search-icon {
+        @apply pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400;
+    }
+
+    /* ---------- Kartu ringkasan (juga berfungsi sebagai pintasan filter) ---------- */
+    .stat-grid {
+        @apply mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4;
+    }
+
+    .stat-card {
+        @apply relative flex w-full cursor-pointer items-center gap-3 rounded-xl bg-white p-3.5 text-left shadow-card ring-1 ring-slate-900/5 transition hover:ring-slate-900/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600;
+    }
+
+    .stat-card[aria-pressed='true'] {
+        @apply ring-2 ring-brand-600/60;
+    }
+
+    .stat-icon {
+        @apply flex size-10 shrink-0 items-center justify-center rounded-lg;
+    }
+
+    .stat-red .stat-icon {
+        @apply bg-red-50 text-red-600;
+    }
+
+    .stat-amber .stat-icon {
+        @apply bg-amber-50 text-amber-600;
+    }
+
+    .stat-brand .stat-icon {
+        @apply bg-brand-50 text-brand-600;
+    }
+
+    .stat-green .stat-icon {
+        @apply bg-emerald-50 text-emerald-600;
+    }
+
+    .stat-value {
+        @apply block text-2xl leading-none font-semibold tracking-tight text-slate-900 tabular-nums;
+    }
+
+    .stat-label {
+        @apply mt-1 block text-xs font-medium text-slate-600;
+    }
+
+    /* ---------- Tata letak halaman detail ---------- */
+    .detail-grid {
+        @apply grid items-start gap-3 xl:grid-cols-3;
+    }
+
+    .detail-main {
+        @apply min-w-0 space-y-3 xl:col-span-2;
+    }
+
+    .detail-side {
+        @apply min-w-0 space-y-3;
+    }
+
+    .meta-list {
+        @apply grid grid-cols-2 gap-x-4 gap-y-3 text-[13px];
+    }
+
+    .meta-list dt,
+    .kv dt {
+        @apply text-[11px] font-semibold tracking-wide text-slate-500 uppercase;
+    }
+
+    .meta-list dd,
+    .kv dd {
+        @apply mt-0.5 text-slate-800;
+        overflow-wrap: anywhere;
+    }
+
+    .kv > div {
+        @apply border-b border-slate-100 py-2 first:pt-0 last:border-b-0 last:pb-0;
+    }
+
+    .mono {
+        @apply font-mono text-xs;
+    }
+
+    .code-block {
+        @apply overflow-x-auto rounded-lg bg-slate-50 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-800 ring-1 ring-slate-200;
+        overflow-wrap: anywhere;
+    }
+}

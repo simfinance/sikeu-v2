@@ -1,0 +1,48 @@
+/* Gaya halaman Management User (daftar dan form). Dimuat hanya di resources/views/pengaturan/users/*. */
+@reference '../app.css';
+
+/* ---------- Daftar ---------- */
+
+/* Saat daftar dimuat ulang lewat AJAX: memudar dan tidak bisa diklik agar tidak ada klik ke baris yang akan diganti */
+#user-list {
+    @apply transition-opacity duration-150;
+}
+
+#user-list[aria-busy='true'] {
+    @apply pointer-events-none opacity-60;
+}
+
+.user-cell {
+    @apply flex items-center gap-2.5;
+}
+
+.user-cell-name {
+    @apply flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-slate-800;
+}
+
+.user-cell-sub {
+    @apply font-mono text-xs text-slate-500;
+}
+
+/* Baris user nonaktif tampil lebih pudar */
+.row-inactive .avatar {
+    @apply opacity-50 grayscale;
+}
+
+.row-inactive .user-cell-name {
+    @apply text-slate-500;
+}
+
+/* ---------- Form ---------- */
+#user-form {
+    @apply flex flex-col gap-3;
+}
+
+/* Dua kartu berdampingan di layar lebar, bertumpuk di layar kecil */
+.form-columns {
+    @apply grid items-start gap-3 xl:grid-cols-2;
+}
+
+.divider {
+    @apply h-px bg-slate-100;
+}

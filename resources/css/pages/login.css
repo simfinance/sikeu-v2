@@ -1,0 +1,41 @@
+/* Gaya khusus halaman login. Dimuat hanya di resources/views/auth/login.blade.php. */
+@reference '../app.css';
+
+.login-bg-grid {
+    background-image:
+        linear-gradient(to right, rgb(71 85 105 / 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(71 85 105 / 0.12) 1px, transparent 1px);
+    background-size: 36px 36px;
+    -webkit-mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+    mask-image: radial-gradient(ellipse at center, black 25%, transparent 75%);
+}
+
+.login-panel-grid {
+    background-image:
+        linear-gradient(to right, rgb(255 255 255 / 0.1) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / 0.1) 1px, transparent 1px);
+    background-size: 28px 28px;
+    -webkit-mask-image: linear-gradient(to bottom right, black, transparent 70%);
+    mask-image: linear-gradient(to bottom right, black, transparent 70%);
+}
+
+/* Logo di atas kotak putih agar terbaca di atas warna tema apa pun */
+.login-logo {
+    @apply flex size-12 items-center justify-center rounded-xl bg-white p-2 shadow-md ring-1 ring-white/40;
+}
+
+.login-point {
+    @apply flex items-center gap-3;
+}
+
+.login-point-icon {
+    @apply flex size-7 shrink-0 items-center justify-center rounded-md bg-white/15 ring-1 ring-white/25;
+}
+
+.login-field-icon {
+    @apply pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-slate-400;
+}
+
+.login-eye {
+    @apply absolute top-1/2 right-1.5 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-brand-600;
+}

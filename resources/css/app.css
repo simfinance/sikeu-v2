@@ -1,0 +1,49 @@
+@import 'tailwindcss';
+
+/* CSS master: kerangka dan komponen yang dipakai semua halaman */
+@import './layout.css';
+@import './components.css';
+@import './lists.css';
+
+/* Tempat Tailwind mencari nama class. Folder yang di-.gitignore tidak dipindai otomatis. */
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+/*
+ * Warna dasar. Nilai ini hanya cadangan: nilai sebenarnya datang dari .env
+ * (THEME_PRIMARY dan THEME_ACCENT) lewat direktif @brandHead di <head> halaman.
+ */
+:root {
+    --sakti-primary: #4f46e5;
+    --sakti-accent: #0284c7;
+}
+
+@theme {
+    --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
+
+    /* Bayangan berlapis: kartu (halus) dan panel melayang (menu, modal, toast) */
+    --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 6px 20px -8px rgb(15 23 42 / 0.1);
+    --shadow-pop: 0 2px 4px rgb(15 23 42 / 0.05), 0 16px 40px -12px rgb(15 23 42 / 0.28);
+}
+
+/*
+ * Token warna. 'inline' membuat class seperti bg-brand-600 membaca variabel
+ * di atas saat halaman dibuka (runtime), bukan nilai tetap saat build.
+ * Tint dan shade diturunkan dari satu warna dasar dengan color-mix().
+ */
+@theme inline {
+    --color-brand-50: color-mix(in oklab, var(--sakti-primary), white 92%);
+    --color-brand-100: color-mix(in oklab, var(--sakti-primary), white 84%);
+    --color-brand-500: color-mix(in oklab, var(--sakti-primary), white 15%);
+    --color-brand-600: var(--sakti-primary);
+    --color-brand-700: color-mix(in oklab, var(--sakti-primary), black 15%);
+
+    --color-accent-50: color-mix(in oklab, var(--sakti-accent), white 92%);
+    --color-accent-100: color-mix(in oklab, var(--sakti-accent), white 84%);
+    --color-accent-500: color-mix(in oklab, var(--sakti-accent), white 15%);
+    --color-accent-600: var(--sakti-accent);
+    --color-accent-700: color-mix(in oklab, var(--sakti-accent), black 15%);
+}

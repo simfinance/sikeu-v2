@@ -1,0 +1,131 @@
+/* Gaya halaman Management Menu (daftar dan form). Dimuat hanya di resources/views/pengaturan/menus/*. */
+@reference '../app.css';
+
+/* ---------- Daftar menu ---------- */
+.menu-cell {
+    @apply flex flex-wrap items-center gap-2.5;
+}
+
+.menu-cell-child {
+    @apply pl-7;
+}
+
+.menu-icon {
+    @apply flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500;
+}
+
+.menu-name {
+    @apply font-medium text-slate-800;
+}
+
+.row-group td {
+    @apply bg-slate-50/70;
+}
+
+.row-group .menu-icon {
+    @apply bg-brand-50 text-brand-600;
+}
+
+.row-group .menu-name {
+    @apply font-semibold text-slate-900;
+}
+
+.route-code {
+    @apply font-mono text-xs text-slate-700;
+}
+
+.route-code-muted {
+    @apply text-slate-500;
+}
+
+.status-cell {
+    @apply flex items-center gap-2.5;
+}
+
+.status-text {
+    @apply min-w-16 text-xs text-slate-500;
+}
+
+/* Lencana "Grup nonaktif" hanya tampil pada submenu yang induknya nonaktif */
+.parent-off-badge {
+    @apply hidden;
+}
+
+.parent-off .parent-off-badge {
+    @apply inline-flex;
+}
+
+.parent-off .menu-name {
+    @apply text-slate-400;
+}
+
+/* Saklar aktif/nonaktif */
+.switch {
+    @apply relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full bg-slate-300 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+.switch[aria-checked='true'] {
+    @apply bg-brand-600;
+}
+
+.switch-knob {
+    @apply inline-block size-5 translate-x-0.5 rounded-full bg-white shadow-sm transition-transform;
+}
+
+.switch[aria-checked='true'] .switch-knob {
+    @apply translate-x-5.5;
+}
+
+/* ---------- Form ---------- */
+.type-option {
+    @apply block;
+}
+
+.type-card {
+    @apply flex h-full cursor-pointer items-start gap-3 rounded-lg border border-slate-300 bg-white p-4 transition hover:border-brand-500;
+}
+
+.type-option input:checked + .type-card {
+    @apply border-brand-600 bg-brand-50 ring-2 ring-brand-600/30;
+}
+
+.type-option input:focus-visible + .type-card {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+}
+
+.type-option input:disabled + .type-card {
+    @apply cursor-not-allowed opacity-60 hover:border-slate-300;
+}
+
+.input-prefix,
+.input-suffix {
+    @apply flex h-10 items-center border border-slate-300 bg-slate-50 px-3 font-mono text-sm text-slate-500;
+}
+
+.input-prefix {
+    @apply rounded-l-lg border-r-0;
+}
+
+.input-suffix {
+    @apply rounded-r-lg border-l-0;
+}
+
+.icon-grid {
+    @apply grid max-h-64 grid-cols-6 gap-2 overflow-y-auto rounded-lg border border-slate-200 bg-slate-50/50 p-3 sm:grid-cols-8 md:grid-cols-10;
+}
+
+.icon-option {
+    @apply block cursor-pointer;
+}
+
+.icon-tile {
+    @apply flex aspect-square items-center justify-center rounded-lg bg-white text-slate-500 ring-1 ring-slate-200 transition hover:text-brand-600 hover:ring-brand-500;
+}
+
+.icon-option input:checked + .icon-tile {
+    @apply bg-brand-50 text-brand-600 ring-2 ring-brand-600;
+}
+
+.icon-option input:focus-visible + .icon-tile {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+}

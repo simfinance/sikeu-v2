@@ -1,0 +1,85 @@
+/* Gaya halaman Log Auth (daftar dan detail). Dimuat hanya di resources/views/pengaturan/log-auth/*. */
+@reference '../app.css';
+
+/* ---------- Daftar ---------- */
+
+/* Saat daftar dimuat ulang lewat AJAX: memudar dan tidak bisa diklik */
+#auth-list {
+    @apply transition-opacity duration-150;
+}
+
+#auth-list[aria-busy='true'] {
+    @apply pointer-events-none opacity-60;
+}
+
+.auth-who {
+    @apply flex items-center gap-2.5;
+}
+
+.auth-who .avatar {
+    @apply size-7 text-xs;
+}
+
+.auth-who-name {
+    @apply truncate text-[13px] font-medium text-slate-800;
+}
+
+.auth-who-sub {
+    @apply font-mono text-[11px] text-slate-500;
+}
+
+/* Baris login gagal dan terkunci diberi penanda merah di tepi kiri */
+.row-danger td:first-child {
+    box-shadow: inset 3px 0 0 #ef4444;
+}
+
+/* Teks yang bisa diklik untuk memfilter (IP dan username) */
+.pick {
+    @apply cursor-pointer rounded-sm font-mono text-xs text-slate-700 hover:text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-brand-600;
+}
+
+.stat-note {
+    @apply mt-0.5 block text-[11px] text-slate-500;
+}
+
+/* ---------- Panel "Perlu diperhatikan" ---------- */
+.watch-panel {
+    @apply mb-3 border-l-4 border-amber-400;
+}
+
+.watch-cols {
+    @apply grid divide-y divide-slate-100 md:grid-cols-2 md:divide-x md:divide-y-0;
+}
+
+.watch-col {
+    @apply min-w-0 px-4 py-3;
+}
+
+.watch-title {
+    @apply text-[11px] font-semibold tracking-wide text-slate-500 uppercase;
+}
+
+.watch-rule {
+    @apply mt-0.5 text-xs text-slate-400;
+}
+
+.watch-list {
+    @apply mt-2 divide-y divide-slate-100;
+}
+
+.watch-item {
+    @apply flex items-center justify-between gap-3 py-2;
+}
+
+.watch-main {
+    @apply flex flex-wrap items-center gap-1.5 font-mono text-[13px] font-semibold text-slate-900;
+}
+
+.watch-sub {
+    @apply mt-0.5 text-xs text-slate-500;
+}
+
+/* ---------- Detail ---------- */
+.rel-item {
+    @apply block border-b border-slate-100 px-4 py-2.5 transition-colors last:border-b-0 hover:bg-slate-50;
+}

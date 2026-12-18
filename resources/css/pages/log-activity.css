@@ -1,0 +1,98 @@
+/* Gaya halaman Log Aktivitas (daftar dan detail). Dimuat hanya di resources/views/pengaturan/log-activity/*. */
+@reference '../app.css';
+
+/* ---------- Daftar ---------- */
+
+/* Saat daftar dimuat ulang lewat AJAX: memudar dan tidak bisa diklik */
+#activity-list {
+    @apply transition-opacity duration-150;
+}
+
+#activity-list[aria-busy='true'] {
+    @apply pointer-events-none opacity-60;
+}
+
+.act-who {
+    @apply flex items-center gap-2.5;
+}
+
+.act-who .avatar {
+    @apply size-7 text-xs;
+}
+
+.act-who-name {
+    @apply truncate text-[13px] font-medium text-slate-800;
+}
+
+.act-who-sub {
+    @apply font-mono text-[11px] text-slate-500;
+}
+
+.act-type {
+    @apply inline-flex items-center gap-1 text-[11px] font-semibold tracking-wide text-slate-500 uppercase;
+}
+
+.act-title {
+    @apply mt-0.5 max-w-xs text-[13px] font-medium text-slate-800;
+    overflow-wrap: anywhere;
+}
+
+.act-id {
+    @apply font-mono text-[11px] text-slate-400;
+}
+
+.act-summary {
+    @apply max-w-xs text-[13px] text-slate-600;
+}
+
+/* ---------- Detail ---------- */
+.diff-table td {
+    @apply align-top;
+}
+
+.diff-key {
+    @apply w-40 text-[13px] font-medium whitespace-nowrap text-slate-700;
+}
+
+.diff-value {
+    @apply inline-block max-w-full rounded-md px-2 py-1 font-mono text-xs whitespace-pre-wrap text-slate-800;
+    overflow-wrap: anywhere;
+}
+
+.diff-old {
+    @apply bg-red-50 text-red-800;
+}
+
+.diff-new {
+    @apply bg-emerald-50 text-emerald-800;
+}
+
+.diff-plain {
+    @apply bg-slate-100;
+}
+
+.diff-empty {
+    @apply bg-slate-50 font-sans text-slate-400 italic;
+}
+
+.diff-list {
+    @apply flex flex-wrap items-center gap-1.5;
+}
+
+.diff-list + .diff-list {
+    @apply mt-2;
+}
+
+.diff-list-label {
+    @apply w-16 text-xs font-medium text-slate-500;
+}
+
+/* Riwayat data */
+.tl-item {
+    @apply block border-b border-slate-100 px-4 py-2.5 transition-colors last:border-b-0 hover:bg-slate-50;
+}
+
+.tl-item[aria-current='true'] {
+    @apply bg-brand-50/50;
+    box-shadow: inset 3px 0 0 var(--sakti-primary);
+}
