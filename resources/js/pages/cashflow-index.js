@@ -4,14 +4,22 @@ import { confirmDialog, toast } from '../core/ui.js';
 const tabs = [...document.querySelectorAll('[data-cashflow-tab]')];
 const panels = [...document.querySelectorAll('[data-cashflow-panel]')];
 const cashinBody = document.querySelector('#cashin-table-body');
+const cashoutBody = document.querySelector('#cashout-table-body');
 const $cashinForm = $('#cashin-filter-form');
+const $cashoutForm = $('#cashout-filter-form');
 const cashinDataUrl = String($cashinForm.data('url'));
+const cashoutDataUrl = String($cashoutForm.data('url'));
 
 let currentCashinRequest = null;
+let currentCashoutRequest = null;
 const cashinCount = document.querySelector('#cashin-result-count');
 const cashinLoading = document.querySelector('#cashin-loading');
 const startCashin = document.querySelector('#start-cashin');
 const endCashin = document.querySelector('#end-cashin');
+const startCashout = document.querySelector('#start-cashout');
+const endCashout = document.querySelector('#end-cashout');
+const cashoutCount = document.querySelector('#cashout-result-count');
+const cashoutLoading = document.querySelector('#cashout-loading');
 const cashinDialog = document.querySelector('#cashin-dialog');
 const cashinForm = document.querySelector('#cashin-form');
 const cashinStatus = document.querySelector('#cashin-form-status');
@@ -166,6 +174,54 @@ function loadCashin()
             if (currentCashinRequest === request) {
                 currentCashinRequest = null;
                 cashinLoading.hidden = true;
+            }
+        });
+
+    return request;
+}
+
+
+function loadCashout()
+{
+    currentCashoutRequest?.abort();
+
+    cashoutLoading.hidden = false;
+    cashoutCount.textContent = 'Memuat data BKK...';
+
+    const request = $.ajax({
+        url: cashoutDataUrl,
+        method: 'POST',
+        dataType: 'json',
+        data: {
+            start: startCashout.value,
+            end: endCashout.value,
+            user: 'all',
+        },
+    });
+
+    currentCashoutRequest = request;
+
+    request
+        .done((response) => {
+            cashoutBody.innerHTML = response.html;
+            cashoutCount.textContent = response.status;
+        })
+        .fail((xhr, status) => {
+            if (status === 'abort') {
+                return;
+            }
+
+            const message = xhr.responseJSON?.message
+                ?? 'Data BKK belum dapat dimuat. Silakan coba kembali.';
+
+            cashoutBody.innerHTML = '<tr><td colspan="8" class="empty-state">Data BKK belum dapat dimuat. Silakan coba kembali.</td></tr>';
+            cashoutCount.textContent = 'Gagal memuat data';
+            toast(message, 'error');
+        })
+        .always(() => {
+            if (currentCashoutRequest === request) {
+                currentCashoutRequest = null;
+                cashoutLoading.hidden = true;
             }
         });
 
@@ -420,6 +476,11 @@ async function deleteCashin(id)
 $cashinForm.on('submit', (event) => {
     event.preventDefault();
     loadCashin();
+});
+
+$cashoutForm.on('submit', (event) => {
+    event.preventDefault();
+    loadCashout();
 });
 
 document.querySelector('#create-cashin')?.addEventListener('click', () =>
