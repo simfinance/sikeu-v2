@@ -583,4 +583,3 @@ cashinBody?.addEventListener('click', (event) =>
     }
 });
 
-loadCashin();
