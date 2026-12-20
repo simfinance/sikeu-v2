@@ -54,6 +54,41 @@ class UserController extends Controller
         ]);
     }
 
+    /** Pencarian pegawai dari view DB_200 untuk identitas user baru. */
+    public function employeeOptions(Request $request): JsonResponse
+    {
+        $q = $request->query('q');
+        $search = is_string($q) ? Str::limit(trim($q), 100, '') : '';
+
+        if (mb_strlen($search) < 2) {
+            return response()->json(['items' => []]);
+        }
+
+        $like = '%'.addcslashes($search, '\\%_').'%';
+
+        $items = DB::connection('db_200')
+            ->table('users')
+            ->select(['id', 'user', 'nama', 'email', 'hp'])
+            ->where(function ($query) use ($like): void {
+                $query->where('nama', 'like', $like)
+                    ->orWhere('user', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('hp', 'like', $like);
+            })
+            ->orderBy('nama')
+            ->limit(20)
+            ->get()
+            ->map(fn ($employee): array => [
+                'id'       => $employee->id,
+                'name'     => $employee->nama,
+                'username' => $employee->user,
+                'email'    => $employee->email,
+                'phone'    => $employee->hp,
+            ]);
+
+        return response()->json(['items' => $items]);
+    }
+
     public function create(): View
     {
         return view('pengaturan.users.form', $this->formData(null));
