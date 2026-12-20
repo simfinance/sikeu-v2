@@ -18,14 +18,22 @@ class CashflowController extends Controller
     {
         $start = $request->query('start', now()->startOfMonth()->toDateString());
         $end = $request->query('end', now()->toDateString());
-        $cashinRows = $this->cashinRows($start, $end, 'all');
-        $cashoutRows = $this->cashoutRows($start, $end, 'all');
+        $isSuperAdmin = auth()->user()->isSuperAdmin();
+        $selectedUnit = $isSuperAdmin ? $request->query('kode_unit') : null;
+        $kodeUnit = $this->cashflowUnitFilter($selectedUnit);
+        $unitOptions = $isSuperAdmin ? $this->cashflowUnitOptions() : collect();
+
+        $cashinRows = $this->cashinRows($start, $end, 'all', $kodeUnit);
+        $cashoutRows = $this->cashoutRows($start, $end, 'all', $kodeUnit);
 
         return view('cashflow.index', [
             'cashinRows' => $cashinRows,
             'cashoutRows' => $cashoutRows,
             'start' => $start,
             'end' => $end,
+            'isSuperAdmin' => $isSuperAdmin,
+            'unitOptions' => $unitOptions,
+            'selectedUnit' => $selectedUnit ?? '',
             'subtitle' => 'Transaksi masuk, transaksi keluar, kas sementara, dan pengajuan.',
         ]);
     }
@@ -36,12 +44,14 @@ class CashflowController extends Controller
             'start' => ['required', 'date'],
             'end' => ['required', 'date', 'after_or_equal:start'],
             'user' => ['nullable', 'string'],
+            'kode_unit' => ['nullable', 'string', 'max:100'],
         ]);
 
         $rows = $this->cashinRows(
             $validated['start'],
             $validated['end'],
-            $validated['user'] ?? 'all'
+            $validated['user'] ?? 'all',
+            $this->cashflowUnitFilter($validated['kode_unit'] ?? null)
         );
 
         return response()->json([
@@ -53,10 +63,13 @@ class CashflowController extends Controller
         ]);
     }
 
-    private function cashinRows(string $start, string $end, string $user): array
+    private function cashinRows(string $start, string $end, string $user, ?string $kodeUnit = null): array
     {
         $rows = Cashin::query()
             ->where('is_deleted', 0)
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                $query->where('kode_unit', $kodeUnit);
+            })
             ->whereBetween('tanggal', [$start, $end])
             ->when($user !== 'all', function ($query) use ($user) {
                 $query->where('created_by', $user);
@@ -96,12 +109,14 @@ class CashflowController extends Controller
             'start' => ['required', 'date'],
             'end' => ['required', 'date', 'after_or_equal:start'],
             'user' => ['nullable', 'string'],
+            'kode_unit' => ['nullable', 'string', 'max:100'],
         ]);
 
         $rows = $this->cashoutRows(
             $validated['start'],
             $validated['end'],
-            $validated['user'] ?? 'all'
+            $validated['user'] ?? 'all',
+            $this->cashflowUnitFilter($validated['kode_unit'] ?? null)
         );
 
         return response()->json([
@@ -110,13 +125,13 @@ class CashflowController extends Controller
         ]);
     }
 
-    private function cashoutRows(string $start, string $end, string $user): array
+    private function cashoutRows(string $start, string $end, string $user, ?string $kodeUnit = null): array
     {
-        $sourceUser = $this->sourceUser();
-
         $rows = Cashout::query()
             ->where('is_deleted', 0)
-            ->where('kode_unit', $sourceUser->kode_unit)
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                $query->where('kode_unit', $kodeUnit);
+            })
             ->whereBetween('tanggal', [$start, $end])
             ->when($user !== 'all', function ($query) use ($user) {
                 $query->where('created_by', $user);
@@ -527,6 +542,37 @@ $invoice = $cashin->kode_transaksi;
         ];
 
         return $date->format('d').' '.$months[(int) $date->format('n')].' '.$date->format('Y');
+    }
+
+
+    private function cashflowUnitFilter(?string $requestedUnit): ?string
+    {
+        if (auth()->user()->isSuperAdmin()) {
+            return $requestedUnit !== null && $requestedUnit !== '' ? $requestedUnit : null;
+        }
+
+        return (string) ($this->sourceUser()->kode_unit ?? '');
+    }
+
+    private function cashflowUnitOptions()
+    {
+        $cashinUnits = Cashin::query()
+            ->whereNotNull('kode_unit')
+            ->where('kode_unit', '<>', '')
+            ->distinct()
+            ->pluck('kode_unit');
+
+        $cashoutUnits = Cashout::query()
+            ->whereNotNull('kode_unit')
+            ->where('kode_unit', '<>', '')
+            ->distinct()
+            ->pluck('kode_unit');
+
+        return $cashinUnits
+            ->merge($cashoutUnits)
+            ->unique()
+            ->sort()
+            ->values();
     }
 
     private function sourceUser(): object
