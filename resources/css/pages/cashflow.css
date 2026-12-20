@@ -1,347 +1,806 @@
-@reference '../app.css';
+/* ==========================================================================
+   Cashflow — kasir console (light only, hi-tech)
+   ========================================================================== */
 
-@layer components {
-    .cashflow-grid {
-        @apply grid min-w-0 gap-3;
-    }
+.cf {
+    --cf-bg: #f4f7fb;
+    --cf-surface: #ffffff;
+    --cf-surface-2: #f6f8fc;
+    --cf-surface-3: #eaeff7;
+    --cf-border: #e2e8f2;
+    --cf-border-strong: #cdd6e6;
+    --cf-text: #0b1220;
+    --cf-body: #1e293b;
+    --cf-muted: #64748b;
+    --cf-faint: #94a3b8;
 
-    .cashflow-grid-top {
-        @apply grid-cols-1 xl:grid-cols-2;
-    }
+    --cf-in: #059669;
+    --cf-in-2: #10b981;
+    --cf-in-soft: rgba(16, 185, 129, 0.1);
+    --cf-out: #e11d48;
+    --cf-out-2: #fb7185;
+    --cf-out-soft: rgba(244, 63, 94, 0.09);
+    --cf-temp: #4f46e5;
+    --cf-temp-2: #818cf8;
+    --cf-temp-soft: rgba(99, 102, 241, 0.1);
+    --cf-cyan: #06b6d4;
 
-    .cashflow-grid-bottom {
-        @apply mt-3 grid-cols-1 2xl:grid-cols-5;
-    }
+    --cf-accent: var(--cf-in);
+    --cf-accent-2: var(--cf-in-2);
+    --cf-accent-soft: var(--cf-in-soft);
 
-    .cashflow-grid-bottom > .cashflow-panel:first-child {
-        @apply 2xl:col-span-3;
-    }
+    --cf-ring: 0 0 0 3px color-mix(in srgb, var(--cf-accent) 24%, transparent);
+    --cf-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 32px -18px rgba(30, 41, 90, 0.22);
+    --cf-shadow-lg: 0 40px 90px -28px rgba(15, 23, 42, 0.5);
+    --cf-radius: 18px;
+    --cf-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
 
-    .cashflow-grid-bottom > .cashflow-panel:last-child {
-        @apply 2xl:col-span-2;
-    }
-
-    .cashflow-panel {
-        @apply min-w-0 overflow-hidden;
-    }
-
-    .cashflow-panel .table-wrap {
-        @apply min-h-48;
-    }
-
-    .cashflow-panel .data-table th,
-    .cashflow-panel .data-table td {
-        @apply whitespace-nowrap;
-    }
-
-    .cashflow-panel .data-table .empty-state {
-        @apply h-36 whitespace-normal;
-    }
-
-    .cashflow-tabs {
-        @apply flex flex-wrap gap-1 border-b border-slate-100 px-3 pt-3;
-    }
-
-    .cashflow-tab {
-        @apply rounded-t-lg border-b-2 border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800;
-    }
-
-    .cashflow-tab.is-active {
-        @apply border-brand-600 bg-brand-50/60 text-brand-700;
-    }
-
-    .cashflow-tab:focus-visible {
-        @apply outline-2 outline-offset-2 outline-brand-600;
-    }
-
-    .cashflow-tab-panel[hidden] {
-        display: none;
-    }
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    color: var(--cf-body);
+    color-scheme: light;
 }
 
-@media (max-width: 639px) {
-    .cashflow-panel .card-header {
-        @apply items-start;
-    }
+.cf-panel--in, .cf-dialog--in { --cf-accent: var(--cf-in); --cf-accent-2: var(--cf-in-2); --cf-accent-soft: var(--cf-in-soft); }
+.cf-panel--out, .cf-dialog--out { --cf-accent: var(--cf-out); --cf-accent-2: var(--cf-out-2); --cf-accent-soft: var(--cf-out-soft); }
+.cf-panel--temp, .cf-dialog--temp { --cf-accent: var(--cf-temp); --cf-accent-2: var(--cf-temp-2); --cf-accent-soft: var(--cf-temp-soft); }
 
-    .cashflow-tabs {
-        @apply flex-col;
-    }
+/* Tech grid backdrop */
+.cf::before {
+    content: "";
+    position: absolute;
+    inset: -28px -28px auto -28px;
+    height: 420px;
+    background:
+        linear-gradient(rgba(79, 70, 229, 0.05) 1px, transparent 1px) 0 0 / 30px 30px,
+        linear-gradient(90deg, rgba(79, 70, 229, 0.05) 1px, transparent 1px) 0 0 / 30px 30px,
+        radial-gradient(ellipse 50% 90% at 85% 0%, rgba(6, 182, 212, 0.12), transparent 70%),
+        radial-gradient(ellipse 50% 90% at 10% 0%, rgba(99, 102, 241, 0.12), transparent 70%);
+    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+    mask-image: linear-gradient(to bottom, #000 30%, transparent);
+    pointer-events: none;
+    z-index: 0;
+}
+.cf > *:not(dialog):not(.cf-select-panel) { position: relative; z-index: 1; }
+.cf [hidden] { display: none !important; }
 
-    .cashflow-tab {
-        @apply rounded-lg border-b-0;
-    }
-
-    .cashflow-tab.is-active {
-        @apply border-b-0;
-    }
+/* ==========================================================================
+   Command bar
+   ========================================================================== */
+.cf-command {
+    position: sticky;
+    top: 8px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 20px;
+    padding: 12px 16px;
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid var(--cf-border);
+    border-radius: 20px;
+    box-shadow: var(--cf-shadow);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    backdrop-filter: blur(16px) saturate(1.5);
+}
+.cf-command::before {
+    content: "";
+    position: absolute;
+    left: 24px; right: 24px; top: -1px;
+    height: 2px;
+    background: linear-gradient(90deg, var(--cf-in-2), var(--cf-cyan), var(--cf-temp-2), var(--cf-out-2));
+    border-radius: 2px;
+    opacity: 0.85;
 }
 
-
-@layer components {
-    .cashin-header {
-        @apply flex-col items-stretch gap-3;
-    }
-
-    .cashin-heading {
-        @apply flex items-center justify-between gap-3;
-    }
-
-    .cashin-toolbar {
-        @apply flex flex-wrap items-end gap-2;
-    }
-
-    .cashin-filter {
-        @apply flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600;
-    }
-
-    .cashin-filter input,
-    .cashin-filter select {
-        @apply h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
-    }
-
-    .cashin-button {
-        @apply inline-flex h-9 items-center justify-center gap-1 rounded-lg border px-3 text-xs font-semibold transition;
-    }
-
-    .cashin-button-search,
-    .cashin-button-sort {
-        @apply border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
-    }
-
-    .cashin-button-create {
-        @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-700;
-    }
-
-    .cashin-table-meta {
-        @apply flex items-center justify-between px-4 py-2 text-xs text-slate-500;
-    }
-
-    .cashin-table-wrap {
-        @apply max-h-[450px] overflow-auto;
-    }
-
-    .cashin-table {
-        @apply min-w-[760px];
-    }
-
-    .cashtemp-table {
-        @apply min-w-[1000px];
-    }
-
-    .cashin-table th,
-    .cashin-table td {
-        @apply whitespace-nowrap;
-    }
-
-    .cashin-row-number {
-        @apply w-12 text-center text-slate-400;
-    }
-
-    .cashin-invoice {
-        @apply font-semibold text-brand-700 underline-offset-2 hover:underline;
-    }
-
-    .cashin-amount {
-        @apply font-semibold tabular-nums;
-    }
-
-    .cashin-hidden-column {
-        @apply hidden;
-    }
-
-    .cashin-status {
-        @apply inline-flex rounded-full px-2 py-1 text-[10px] font-semibold;
-    }
-
-    .cashin-status-open {
-        @apply bg-emerald-50 text-emerald-700;
-    }
-
-    .cashin-status-posted {
-        @apply bg-rose-50 text-rose-700;
-    }
-
-    .cashin-row-menu {
-        @apply relative;
-    }
-
-    .cashin-row-menu summary {
-        @apply cursor-pointer list-none rounded-md px-2 py-1 text-sm font-bold text-slate-500 hover:bg-slate-100;
-    }
-
-    .cashin-row-menu-items {
-        @apply absolute right-0 z-20 mt-1 flex min-w-36 flex-col rounded-lg border border-slate-200 bg-white p-1 shadow-lg;
-    }
-
-    .cashin-row-menu-items button {
-        @apply rounded-md px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40;
-    }
+.cf-command-info { display: flex; align-items: center; gap: 12px; min-width: 150px; }
+.cf-command-info strong { display: block; font-size: 0.92rem; color: var(--cf-text); }
+.cf-clock { display: block; margin-top: 2px; font-size: 0.72rem; color: var(--cf-muted); }
+.cf-live-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: var(--cf-in-2);
+    animation: cf-pulse 2.2s infinite;
+}
+@keyframes cf-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+    70% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
 }
 
-@media (max-width: 639px) {
-    .cashin-toolbar {
-        @apply grid grid-cols-2;
-    }
+.cf-quick-actions { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 10px; }
+.cf-quick {
+    --q: var(--cf-in);
+    --q2: var(--cf-in-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 54px;
+    padding: 8px 12px 8px 8px;
+    color: var(--cf-text);
+    font: inherit;
+    text-align: left;
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border);
+    border-radius: 15px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.15s ease;
+}
+.cf-quick--out { --q: var(--cf-out); --q2: var(--cf-out-2); }
+.cf-quick--temp { --q: var(--cf-temp); --q2: var(--cf-temp-2); }
+.cf-quick:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--q) 45%, var(--cf-border));
+    box-shadow: 0 14px 26px -14px color-mix(in srgb, var(--q) 70%, transparent);
+}
+.cf-quick:active { transform: scale(0.97); }
+.cf-quick:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--q) 30%, transparent); }
+.cf-quick-icon {
+    display: grid; place-items: center;
+    width: 38px; height: 38px;
+    font-size: 1.15rem; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, var(--q2), var(--q));
+    border-radius: 12px;
+    box-shadow: 0 8px 16px -8px var(--q);
+}
+.cf-quick-text { display: flex; flex-direction: column; line-height: 1.2; }
+.cf-quick-text b { font-size: 0.9rem; }
+.cf-quick-text small { font-size: 0.72rem; color: var(--cf-muted); }
 
-    .cashin-filter,
-    .cashin-button {
-        @apply w-full;
-    }
+.cf kbd {
+    display: inline-block;
+    padding: 2px 6px;
+    font: 600 0.68rem/1.3 var(--cf-mono);
+    color: var(--cf-muted);
+    background: var(--cf-surface-2);
+    border: 1px solid var(--cf-border-strong);
+    border-bottom-width: 2px;
+    border-radius: 6px;
 }
 
-
-@layer components {
-    .cashin-dialog {
-        @apply w-[96vw] max-w-6xl max-h-[92vh] overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl;
-    }
-
-    .cashin-dialog::backdrop {
-        background: rgb(2 6 23 / 50%);
-    }
-
-    .cashin-form {
-        @apply flex max-h-[92vh] flex-col;
-    }
-
-    .cashin-dialog-header {
-        @apply flex items-start justify-between border-b border-slate-200 px-5 py-4;
-    }
-
-    .cashin-dialog-header h2 {
-        @apply text-lg font-bold text-slate-900;
-    }
-
-    .cashin-dialog-header p {
-        @apply mt-1 text-xs text-slate-500;
-    }
-
-    .cashin-dialog-close {
-        @apply rounded-lg px-2 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700;
-    }
-
-    .cashin-dialog-body {
-        @apply overflow-y-auto px-5 py-4;
-    }
-
-    .cashin-form-grid {
-        @apply grid grid-cols-2 gap-3;
-    }
-
-    .cashin-form-field {
-        @apply flex min-w-0 flex-col gap-1 text-xs font-semibold text-slate-600;
-    }
-
-    .cashin-form-field input,
-    .cashin-form-field select,
-    .cashin-form-field textarea {
-        @apply min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50;
-    }
-
-    .cashin-description-field {
-        @apply col-span-2;
-    }
-
-    .cashin-customer-control {
-        @apply flex gap-2;
-    }
-
-    .cashin-customer-control select {
-        @apply min-w-0 flex-1;
-    }
-
-    .cashin-small-button {
-        @apply shrink-0 rounded-lg border border-brand-100 bg-brand-50 px-3 text-xs font-semibold text-brand-700 hover:bg-brand-100;
-    }
-
-    .cashin-small-button-muted {
-        @apply border-slate-200 bg-white text-slate-600 hover:bg-slate-50;
-    }
-
-    .cashin-add-customer-row {
-        @apply mt-2 flex gap-2;
-    }
-
-    .cashin-add-customer-row[hidden] {
-        @apply hidden;
-    }
-
-    .cashin-add-customer-row input {
-        @apply min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500;
-    }
-
-    .cashin-detail-heading {
-        @apply mt-5 mb-2 flex items-center justify-between;
-    }
-
-    .cashin-detail-heading h3 {
-        @apply text-sm font-bold text-slate-800;
-    }
-
-    .cashin-detail-heading span {
-        @apply text-xs text-slate-500;
-    }
-
-    .cashin-detail-table-wrap {
-        @apply overflow-x-auto;
-    }
-
-    .cashin-detail-table {
-        @apply min-w-[680px];
-    }
-
-    .cashin-detail-table input,
-    .cashin-detail-table select {
-        @apply w-full min-w-0 rounded-md border border-slate-200 px-2 py-2 text-xs outline-none focus:border-brand-500 disabled:bg-slate-50;
-    }
-
-    .cashin-detail-table th:last-child,
-    .cashin-detail-table td:last-child {
-        @apply w-32;
-    }
-
-    .cashin-total-label {
-        @apply text-center font-bold;
-    }
-
-    .cashin-dialog-footer {
-        @apply flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3;
-    }
-
-    .cashin-dialog-footer > div {
-        @apply flex gap-2;
-    }
-
-    .cashin-dialog-footer #cashin-form-status {
-        @apply text-xs text-rose-600;
-    }
+.cf-range {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px;
+    background: var(--cf-surface-2);
+    border: 1px solid var(--cf-border);
+    border-radius: 13px;
+}
+.cf-range-label {
+    padding: 0 8px;
+    font: 700 0.64rem/1 var(--cf-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cf-faint);
+}
+.cf-chip {
+    padding: 8px 13px;
+    font: 600 0.78rem/1 inherit;
+    color: var(--cf-muted);
+    background: transparent;
+    border: 0; border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.cf-chip:hover { color: var(--cf-text); background: var(--cf-surface-3); }
+.cf-chip.is-active {
+    color: #fff;
+    background: linear-gradient(135deg, var(--cf-temp-2), var(--cf-temp));
+    box-shadow: 0 6px 14px -6px var(--cf-temp);
 }
 
-@media (max-width: 639px) {
-    .cashin-dialog {
-        @apply w-[96vw];
-    }
+.cashflow-unit-filter { margin-left: auto; min-width: 180px; }
 
-    .cashin-form-grid {
-        @apply grid-cols-1;
-    }
-
-    .cashin-description-field {
-        @apply col-span-1;
-    }
-
-    .cashin-dialog-footer {
-        @apply items-stretch flex-col;
-    }
-
-    .cashin-dialog-footer > div {
-        @apply justify-end;
-    }
+/* ==========================================================================
+   Grid + panels
+   ========================================================================== */
+.cashflow-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1280px) {
+    .cashflow-grid-top { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+.cf .cashflow-panel,
+.cf .card.cashflow-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border);
+    border-radius: var(--cf-radius);
+    box-shadow: var(--cf-shadow);
+}
+.cf .cashflow-panel::before {
+    content: "";
+    position: absolute; inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--cf-accent), var(--cf-accent-2) 55%, transparent);
+}
+.cf .cashflow-panel::after {
+    content: "";
+    position: absolute; inset: 0 0 auto 0;
+    height: 150px;
+    background: radial-gradient(ellipse 60% 100% at 0% 0%, var(--cf-accent-soft), transparent 70%);
+    pointer-events: none;
+}
 
-@layer components {
-    .cashin-table tbody tr.is-selected {
-        @apply bg-brand-50;
-    }
+/* Header: judul di atas, toolbar di bawahnya */
+.cf .cashin-header {
+    position: relative; z-index: 1;
+    display: grid;
+    gap: 14px;
+    padding: 20px 20px 12px;
+    background: transparent;
+    border: 0;
+}
+.cf .cashin-heading { display: flex; align-items: center; gap: 12px; }
+.cf .cashin-heading .card-title {
+    margin: 0;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--cf-text);
+}
+.cf-panel-icon {
+    display: grid; place-items: center;
+    width: 40px; height: 40px;
+    font-size: 1.1rem; font-weight: 700; color: #fff;
+    background: linear-gradient(135deg, var(--cf-accent-2), var(--cf-accent));
+    border-radius: 13px;
+    box-shadow: 0 10px 20px -10px var(--cf-accent);
+}
+.cf .badge {
+    padding: 3px 10px;
+    font: 700 0.68rem/1.4 var(--cf-mono);
+    letter-spacing: 0.1em;
+    color: var(--cf-accent);
+    background: var(--cf-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--cf-accent) 32%, transparent);
+    border-radius: 999px;
+}
+
+/* Toolbar */
+.cf .cashin-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto auto;
+    align-items: end;
+    gap: 8px;
+}
+#cashtemp-filter-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; }
+@media (max-width: 760px) {
+    .cf .cashin-toolbar, #cashtemp-filter-form { grid-template-columns: 1fr 1fr; }
+}
+.cf .cashin-filter { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cf .cashin-filter > span {
+    font: 700 0.62rem/1 var(--cf-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--cf-muted);
+}
+
+.cf input[type="date"],
+.cf input[type="text"],
+.cf input[type="number"],
+.cf input[type="search"],
+.cf select,
+.cf textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 0.88rem;
+    color: var(--cf-text);
+    background: var(--cf-surface-2);
+    border: 1px solid var(--cf-border);
+    border-radius: 11px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.cf textarea { resize: vertical; }
+.cf input:hover, .cf select:hover, .cf textarea:hover { border-color: var(--cf-border-strong); }
+.cf input:focus, .cf select:focus, .cf textarea:focus {
+    background: #fff;
+    border-color: var(--cf-accent);
+    box-shadow: var(--cf-ring);
+}
+.cf input:disabled, .cf select:disabled { opacity: 0.7; cursor: not-allowed; }
+
+/* Buttons */
+.cf .cashin-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 40px;
+    padding: 0 15px;
+    font: 600 0.84rem/1 inherit;
+    white-space: nowrap;
+    color: var(--cf-body);
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border-strong);
+    border-radius: 11px;
+    cursor: pointer;
+    transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, filter 0.15s;
+}
+.cf .cashin-button:hover { transform: translateY(-1px); background: var(--cf-surface-2); }
+.cf .cashin-button:active { transform: scale(0.97); }
+.cf .cashin-button:focus-visible { outline: none; box-shadow: var(--cf-ring); }
+.cf .cashin-button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.cf .cashin-button-search {
+    color: var(--cf-accent);
+    background: var(--cf-accent-soft);
+    border-color: color-mix(in srgb, var(--cf-accent) 35%, transparent);
+}
+.cf .cashin-button-search:hover { background: color-mix(in srgb, var(--cf-accent) 16%, #fff); }
+.cf .cashin-button-create {
+    color: #fff;
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--cf-accent-2), var(--cf-accent));
+    box-shadow: 0 10px 20px -10px var(--cf-accent);
+}
+.cf .cashin-button-create:hover {
+    background: linear-gradient(135deg, var(--cf-accent-2), var(--cf-accent));
+    filter: brightness(1.06);
+    box-shadow: 0 14px 26px -10px var(--cf-accent);
+}
+.cf .cashin-small-button {
+    min-height: 40px; padding: 0 12px;
+    font: 600 0.78rem/1 inherit; white-space: nowrap;
+    color: var(--cf-accent);
+    background: var(--cf-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--cf-accent) 35%, transparent);
+    border-radius: 11px; cursor: pointer;
+}
+.cf .cashin-small-button:hover { filter: brightness(0.97); }
+.cf .cashin-small-button-muted { color: var(--cf-muted); background: var(--cf-surface-3); border-color: var(--cf-border); }
+
+/* ==========================================================================
+   Meta + search
+   ========================================================================== */
+.cf .cashin-table-meta {
+    position: relative; z-index: 1;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+    padding: 0 20px 14px;
+    font-size: 0.8rem;
+    color: var(--cf-muted);
+}
+.cf-meta-count { display: inline-flex; align-items: center; gap: 8px; font: 600 0.78rem/1 var(--cf-mono); color: var(--cf-body); }
+.cf-meta-count i {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--cf-accent);
+    box-shadow: 0 0 0 3px var(--cf-accent-soft), 0 0 12px var(--cf-accent);
+}
+.cf-loading { color: var(--cf-accent); font-weight: 600; animation: cf-blink 1s ease-in-out infinite; }
+@keyframes cf-blink { 50% { opacity: 0.35; } }
+
+.cf-search { position: relative; display: block; margin-left: auto; width: min(100%, 320px); }
+.cf-search > span { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--cf-faint); pointer-events: none; }
+.cf-search input { padding-left: 34px; min-height: 38px; font-size: 0.84rem; border-radius: 999px; }
+
+/* ==========================================================================
+   Tables
+   ========================================================================== */
+.cf .table-wrap { overflow: auto; }
+.cf .cashin-table-wrap {
+    position: relative; z-index: 1;
+    max-height: min(64vh, 680px);
+    border-top: 1px solid var(--cf-border);
+    scrollbar-width: thin;
+    scrollbar-color: var(--cf-border-strong) transparent;
+}
+
+.cf .data-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.86rem; }
+.cf .data-table thead th {
+    position: sticky; top: 0; z-index: 2;
+    padding: 11px 14px;
+    font: 700 0.64rem/1.2 var(--cf-mono);
+    letter-spacing: 0.1em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--cf-muted);
+    background: var(--cf-surface-2);
+    border-bottom: 1px solid var(--cf-border);
+}
+.cf .data-table tbody td {
+    padding: 10px 14px;
+    line-height: 1.35;
+    vertical-align: middle;
+    color: var(--cf-body);
+    border-bottom: 1px solid var(--cf-border);
+    transition: background 0.12s ease;
+}
+.cf .cashin-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--cf-surface-2) 70%, #fff); }
+.cf .cashin-table tbody tr:hover td { background: color-mix(in srgb, var(--cf-accent) 7%, #fff); }
+.cf .cashin-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--cf-accent); }
+.cf .cashin-table tbody tr[hidden] { display: none; }
+
+.cf .text-right { text-align: right; }
+.cf .cashin-row-number { width: 48px; }
+.cf .cashin-table td:first-child { color: var(--cf-faint); font-family: var(--cf-mono); font-size: 0.78rem; }
+
+/* Kolom tertentu tidak boleh membungkus baris */
+.cf .cashin-table:not(.cashtemp-table) td:nth-child(2),
+.cf .cashin-table:not(.cashtemp-table) td:nth-child(3),
+.cf .cashtemp-table td:nth-child(2),
+.cf .cashtemp-table td:nth-child(3) {
+    white-space: nowrap;
+    font-family: var(--cf-mono);
+    font-size: 0.8rem;
+}
+.cf .cashin-table td.text-right,
+.cf .cashin-table:not(.cashtemp-table) td:nth-child(5) {
+    white-space: nowrap;
+    font-family: var(--cf-mono);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--cf-text);
+}
+.cf .cashin-table:not(.cashtemp-table) td:nth-child(5) { text-align: right; }
+.cf .cashin-table td:nth-child(4) { min-width: 140px; font-weight: 600; color: var(--cf-text); }
+.cf .cashtemp-table td:nth-child(5) { min-width: 220px; }
+
+/* Kolom Kasir/Keterangan/Status tetap tersembunyi */
+.cf .cashin-hidden-column { display: none !important; }
+
+/* Kolom Aksi: menempel di kanan agar selalu terlihat */
+.cf .cashin-table th:last-child,
+.cf .cashin-table td:last-child {
+    position: sticky; right: 0;
+    white-space: nowrap;
+    text-align: center;
+    box-shadow: -10px 0 14px -12px rgba(15, 23, 42, 0.18);
+}
+.cf .cashin-table th:last-child { z-index: 3; background: var(--cf-surface-2); }
+.cf .cashin-table td:last-child { z-index: 1; background: var(--cf-surface); }
+.cf .cashin-table tbody tr:hover td:last-child { background: color-mix(in srgb, var(--cf-accent) 7%, #fff); }
+.cf .cashin-table td:last-child :is(a, button) { cursor: pointer; transition: color 0.12s, background 0.12s; }
+.cf .cashin-table td:last-child :is(a, button):hover { color: var(--cf-accent); }
+.cf .cashin-table td:last-child :is(a, button):focus-visible { outline: none; box-shadow: var(--cf-ring); border-radius: 8px; }
+
+/* ==========================================================================
+   Dialogs
+   ========================================================================== */
+.cf .cashin-dialog, dialog.cf-dialog {
+    width: min(960px, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+    padding: 0;
+    overflow: hidden;
+    color: var(--cf-body);
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border-strong);
+    border-radius: 24px;
+    box-shadow: var(--cf-shadow-lg);
+}
+dialog.cf-dialog[open] { animation: cf-pop 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
+dialog.cf-dialog::backdrop {
+    background: radial-gradient(circle at 50% 25%, rgba(49, 46, 129, 0.35), rgba(8, 12, 30, 0.62));
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+}
+@keyframes cf-pop { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: none; } }
+
+.cf .cashin-form { display: flex; flex-direction: column; max-height: calc(100vh - 26px); }
+.cf .cashin-dialog-header {
+    position: relative;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    padding: 22px 24px 16px;
+    background: linear-gradient(180deg, var(--cf-accent-soft), transparent);
+    border-bottom: 1px solid var(--cf-border);
+}
+.cf .cashin-dialog-header::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+    background: linear-gradient(90deg, var(--cf-accent), var(--cf-accent-2) 55%, transparent);
+}
+.cf .cashin-dialog-header h2 { margin: 0; font-size: 1.25rem; letter-spacing: -0.01em; color: var(--cf-text); }
+.cf .cashin-dialog-header p { margin: 5px 0 0; font-size: 0.82rem; color: var(--cf-muted); }
+.cf .cashin-dialog-close {
+    display: grid; place-items: center;
+    width: 36px; height: 36px;
+    font-size: 1.3rem; line-height: 1;
+    color: var(--cf-muted);
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border);
+    border-radius: 11px; cursor: pointer;
+}
+.cf .cashin-dialog-close:hover { color: var(--cf-out); border-color: var(--cf-out); }
+
+.cf .cashin-dialog-body { flex: 1; padding: 20px 24px; overflow: auto; }
+.cf .cashin-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+@media (max-width: 640px) { .cf .cashin-form-grid { grid-template-columns: 1fr; } }
+.cf .cashin-form-field { display: flex; flex-direction: column; gap: 6px; }
+.cf .cashin-form-field > span {
+    font: 700 0.64rem/1 var(--cf-mono);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--cf-muted);
+}
+.cf .cashin-description-field { grid-column: 1 / -1; }
+.cf .cashin-customer-control { display: flex; gap: 8px; }
+.cf .cashin-customer-control select { flex: 1; min-width: 0; }
+.cf .cashin-add-customer-row { display: flex; gap: 8px; margin-top: 8px; }
+
+.cf .cf-field-total input {
+    min-height: 56px;
+    font-family: var(--cf-mono);
+    font-size: 1.5rem; font-weight: 800; letter-spacing: -0.01em;
+    color: var(--cf-accent);
+    background: var(--cf-accent-soft);
+    border-color: color-mix(in srgb, var(--cf-accent) 30%, transparent);
+}
+
+.cf .cashin-detail-heading { display: flex; align-items: baseline; justify-content: space-between; margin: 24px 0 10px; }
+.cf .cashin-detail-heading h3 { margin: 0; font-size: 0.98rem; color: var(--cf-text); }
+.cf .cashin-detail-heading span { font-size: 0.76rem; color: var(--cf-muted); }
+
+.cf .cashin-detail-table-wrap { border: 1px solid var(--cf-border); border-radius: 14px; }
+.cf .cashin-detail-table thead th { position: static; }
+.cf .cashin-detail-table td { padding: 5px; }
+.cf .cashin-detail-table td input, .cf .cashin-detail-table td select {
+    min-height: 38px; background: transparent; border-color: transparent;
+}
+.cf .cashin-detail-table td input:hover, .cf .cashin-detail-table td select:hover { background: var(--cf-surface-2); }
+.cf .cashin-detail-table td input:focus, .cf .cashin-detail-table td select:focus { background: #fff; border-color: var(--cf-accent); }
+.cf .cashin-detail-table td input[type="number"] { text-align: right; font-family: var(--cf-mono); font-variant-numeric: tabular-nums; }
+.cf .cashin-detail-table tbody tr td { background: transparent !important; box-shadow: none !important; }
+.cf .cashin-detail-table td:last-child { position: static; box-shadow: none; text-align: left; }
+
+.cf .cf-total-row td { background: var(--cf-accent-soft) !important; border-bottom: 0; }
+.cf .cashin-total-label {
+    text-align: right !important;
+    font: 700 0.7rem/1 var(--cf-mono);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--cf-muted);
+}
+.cf .cf-total-row input {
+    font-size: 1.1rem; font-weight: 800; text-align: right;
+    color: var(--cf-accent);
+    background: transparent; border-color: transparent;
+}
+
+.cf .cashin-dialog-footer {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 24px;
+    background: var(--cf-surface-2);
+    border-top: 1px solid var(--cf-border);
+}
+.cf .cashin-dialog-footer > div { display: flex; gap: 8px; margin-left: auto; }
+.cf .cashin-dialog-footer [role="status"] { font-size: 0.84rem; font-weight: 600; color: var(--cf-muted); }
+.cf .cashin-dialog-footer .cashin-button-create { min-height: 46px; padding: 0 22px; font-size: 0.92rem; }
+
+/* ==========================================================================
+   Responsive + motion
+   ========================================================================== */
+/* ==========================================================================
+   1. Filter kode unit — satu baris, sejajar dengan chip rentang
+   ========================================================================== */
+.cf-range { min-height: 46px; }
+.cf .cashflow-unit-filter { margin-left: auto; min-width: 0; }
+.cf .cashflow-unit-filter .cashin-filter {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 4px 4px 4px 14px;
+    background: var(--cf-surface-2);
+    border: 1px solid var(--cf-border);
+    border-radius: 13px;
+}
+.cf .cashflow-unit-filter .cashin-filter > span { white-space: nowrap; }
+.cf .cashflow-unit-filter .cf-select { width: 190px; }
+.cf .cashflow-unit-filter .cf-select-trigger { min-height: 36px; background: var(--cf-surface); border-radius: 10px; }
+
+/* ==========================================================================
+   2. Dialog tepat di tengah layar
+   ========================================================================== */
+dialog.cf-dialog,
+.cf .cashin-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+}
+body:has(dialog.cf-dialog[open]) { overflow: hidden; }
+
+/* ==========================================================================
+   3. Kolom aksi — tombol ikon + popover
+   ========================================================================== */
+.cf .cashin-table td:last-child,
+.cf .cashin-table th:last-child { width: 64px; padding-left: 8px; padding-right: 8px; }
+.cf .cashin-table td:last-child details { position: relative; display: inline-block; }
+.cf .cashin-table td:last-child summary {
+    display: inline-grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    margin: 0;
+    font-size: 0;
+    line-height: 0;
+    list-style: none;
+    color: var(--cf-muted);
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border-strong);
+    border-radius: 10px;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.12s, background 0.12s, border-color 0.12s, box-shadow 0.12s;
+}
+.cf .cashin-table td:last-child summary::-webkit-details-marker { display: none; }
+.cf .cashin-table td:last-child summary::marker { content: ""; }
+.cf .cashin-table td:last-child summary::after {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='4' r='1.7'/%3E%3Ccircle cx='10' cy='10' r='1.7'/%3E%3Ccircle cx='10' cy='16' r='1.7'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='4' r='1.7'/%3E%3Ccircle cx='10' cy='10' r='1.7'/%3E%3Ccircle cx='10' cy='16' r='1.7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.cf .cashin-table td:last-child summary:hover,
+.cf .cashin-table td:last-child details[open] > summary {
+    color: var(--cf-accent);
+    background: var(--cf-accent-soft);
+    border-color: color-mix(in srgb, var(--cf-accent) 45%, transparent);
+}
+.cf .cashin-table td:last-child summary:focus-visible { outline: none; box-shadow: var(--cf-ring); }
+
+.cf .cf-menu {
+    position: fixed;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 190px;
+    padding: 6px;
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border-strong);
+    border-radius: 14px;
+    box-shadow: 0 22px 44px -16px rgba(15, 23, 42, 0.35), 0 2px 6px rgba(15, 23, 42, 0.06);
+    animation: cf-menu-in 0.14s ease-out;
+}
+@keyframes cf-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } to { opacity: 1; transform: none; } }
+.cf .cf-menu > :is(a, button, [role="menuitem"]),
+.cf .cf-menu :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 38px;
+    padding: 8px 11px;
+    margin: 0;
+    font: 600 0.84rem/1.2 inherit;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    color: var(--cf-body);
+    background: transparent;
+    border: 0;
+    border-radius: 9px;
+    cursor: pointer;
+}
+.cf .cf-menu :is(a, button):hover { color: var(--cf-accent); background: var(--cf-accent-soft); }
+.cf .cf-menu :is(a, button):focus-visible { outline: none; box-shadow: var(--cf-ring); }
+.cf .cf-menu .is-danger { color: var(--cf-out); }
+.cf .cf-menu .is-danger:hover { color: var(--cf-out); background: var(--cf-out-soft); }
+.cf .cf-menu .cf-ico { flex: none; opacity: 0.85; }
+
+.cf .cashin-table td:last-child:has(details[open]) { z-index: 6; }
+.cf .cashflow-grid:has(details[open]) { z-index: 30; }
+
+/* ==========================================================================
+   4. Searchable select
+   ========================================================================== */
+.cf .cf-select { position: relative; width: 100%; min-width: 0; }
+.cf .cashin-customer-control .cf-select { flex: 1; }
+.cf select.cf-select-native {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    height: 1px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+.cf .cf-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 10px 8px 12px;
+    font: inherit;
+    font-size: 0.88rem;
+    text-align: left;
+    color: var(--cf-text);
+    background: var(--cf-surface-2);
+    border: 1px solid var(--cf-border);
+    border-radius: 11px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.cf .cf-select-trigger:hover { border-color: var(--cf-border-strong); }
+.cf .cf-select-trigger:focus-visible,
+.cf .cf-select-trigger[aria-expanded="true"] { outline: none; background: #fff; border-color: var(--cf-accent); box-shadow: var(--cf-ring); }
+.cf .cf-select-trigger.is-placeholder .cf-select-label { color: var(--cf-faint); }
+.cf .cf-select-trigger.is-invalid { border-color: var(--cf-out); box-shadow: 0 0 0 3px var(--cf-out-soft); }
+.cf .cf-select-trigger:disabled { opacity: 0.6; cursor: not-allowed; }
+.cf .cf-select-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf .cf-select-chevron { display: grid; flex: none; color: var(--cf-muted); transition: transform 0.15s; }
+.cf .cf-select-trigger[aria-expanded="true"] .cf-select-chevron { transform: rotate(180deg); color: var(--cf-accent); }
+
+.cf .cashin-detail-table .cf-select-trigger { min-height: 38px; background: transparent; border-color: transparent; }
+.cf .cashin-detail-table .cf-select-trigger:hover { background: var(--cf-surface-2); }
+
+.cf .cf-select-panel {
+    position: fixed;
+    z-index: 200;
+    display: none;
+    padding: 8px;
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border-strong);
+    border-radius: 14px;
+    box-shadow: 0 26px 50px -16px rgba(15, 23, 42, 0.4), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.cf .cf-select-panel.is-open { display: block; animation: cf-menu-in 0.14s ease-out; }
+.cf .cf-select-search { position: relative; margin-bottom: 6px; }
+.cf .cf-select-search > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--cf-faint); pointer-events: none; }
+.cf .cf-select-search input { min-height: 38px; padding-left: 32px; border-radius: 10px; }
+.cf .cf-select-list { margin: 0; padding: 0; overflow: auto; list-style: none; scrollbar-width: thin; }
+.cf .cf-select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    font-size: 0.87rem;
+    color: var(--cf-body);
+    border-radius: 9px;
+    cursor: pointer;
+}
+.cf .cf-select-option.is-empty { color: var(--cf-faint); }
+.cf .cf-select-option.is-active { background: var(--cf-accent-soft); color: var(--cf-text); }
+.cf .cf-select-option.is-selected { font-weight: 700; color: var(--cf-accent); }
+.cf .cf-select-option.is-selected::after { content: "✓"; font-weight: 800; }
+.cf .cf-select-option.is-disabled { opacity: 0.45; cursor: not-allowed; }
+.cf .cf-select-none { padding: 14px; text-align: center; font-size: 0.84rem; color: var(--cf-muted); }
+
+/* ==========================================================================
+   5. Total nominal (disabled / otomatis)
+   ========================================================================== */
+.cf .cf-field-total input:disabled,
+.cf .cf-total-row input:disabled {
+    opacity: 1;
+    cursor: not-allowed;
+    -webkit-text-fill-color: currentColor;
+}
+.cf .cf-field-total input:disabled { border-style: dashed; }
+
+/* ==========================================================================
+   6. Lebar kolom rincian transaksi: deskripsi lebar, nominal ringkas
+   ========================================================================== */
+.cf .cashin-detail-table { table-layout: fixed; min-width: 680px; }
+
+/* BKM: No. Bukti | Akun | Deskripsi | Nominal */
+.cf .cashin-detail-table:not(.cashout-detail-table) thead th:nth-child(1) { width: 150px; }
+.cf .cashin-detail-table:not(.cashout-detail-table) thead th:nth-child(2) { width: 120px; }
+.cf .cashin-detail-table:not(.cashout-detail-table) thead th:nth-child(4) { width: 190px; }
+
+/* BKK: Divisi | Deskripsi | Nominal */
+.cf .cashout-detail-table thead th:nth-child(1) { width: 230px; }
+.cf .cashout-detail-table thead th:nth-child(3) { width: 190px; }
+
+/* Tidak melebar mengikuti isi */
+.cf .cashin-detail-table td { min-width: 0; }
+.cf .cashin-detail-table td input[type="text"] { text-overflow: ellipsis; }
+
+@media (max-width: 720px) {
+    .cf-command { position: static; }
+    .cf-quick { flex: 1 1 100%; }
+    .cf-search { width: 100%; margin-left: 0; }
+    .cf .cashin-toolbar .cashin-button { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cf *, .cf *::before, .cf *::after, dialog.cf-dialog[open] { animation: none !important; transition: none !important; }
 }
