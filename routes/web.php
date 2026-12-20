@@ -87,6 +87,11 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
     // Transaksi Masuk (BKM)
     Route::post('cashflow/data', [CashflowController::class, 'cashinData'])->name('cashflow.data');
     Route::post('cashflow/bkk/data', [CashflowController::class, 'cashoutData'])->name('cashflow.bkk.data');
+    Route::post('cashflow/bkk/submit', [CashflowController::class, 'cashoutSubmit'])->name('cashflow.bkk.submit');
+    Route::post('cashflow/bkk/detail', [CashflowController::class, 'cashoutDetail'])->name('cashflow.bkk.detail');
+    Route::post('cashflow/bkk/delete', [CashflowController::class, 'cashoutDelete'])->name('cashflow.bkk.delete');
+    Route::post('cashflow/bkk/auto-sort', [CashflowController::class, 'autoSortBkk'])->name('cashflow.bkk.auto-sort');
+    Route::get('cashflow/bkk/{token}/print', [CashflowController::class, 'cashoutPrint'])->name('cashflow.bkk.print');
     Route::post('cashflow/customer/data', [CashflowController::class, 'customerData'])->name('cashflow.customer.data');
     Route::post('cashflow/customer', [CashflowController::class, 'customerSubmit'])->name('cashflow.customer.store');
     Route::post('cashflow/submit', [CashflowController::class, 'cashinSubmit'])->name('cashflow.submit');
