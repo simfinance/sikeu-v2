@@ -721,7 +721,7 @@ class CashflowController extends Controller
                 ->selectRaw('kode_siswa as id, nama_siswa as text')
                 ->orderBy('nama_siswa')
                 ->get();
-}
+        }
         else
         {
             $items = DB::connection('db_200')
@@ -828,7 +828,7 @@ class CashflowController extends Controller
             validator($validated, [
                 'customer' => ['exists:db_200.data_santri,kode_siswa'],
             ])->validate();
-}
+        }
         else
         {
             validator($validated, [
@@ -911,7 +911,7 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Data kas sementara berhasil disimpan.',
             ]);
-}
+        }
         catch (Throwable $exception)
         {
             report($exception);
@@ -968,7 +968,7 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Data kas sementara berhasil dihapus.',
             ]);
-}
+        }
         catch (Throwable $exception)
         {
             report($exception);
@@ -1065,7 +1065,7 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Laporan kas sementara berhasil diterima.',
             ]);
-}
+        }
         catch (Throwable $exception)
         {
             report($exception);
