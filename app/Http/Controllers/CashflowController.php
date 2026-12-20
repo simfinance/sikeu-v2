@@ -13,9 +13,16 @@ use Throwable;
 
 class CashflowController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $start = $request->query('start', now()->startOfMonth()->toDateString());
+        $end = $request->query('end', now()->toDateString());
+        $cashinRows = $this->cashinRows($start, $end, 'all');
+
         return view('cashflow.index', [
+            'cashinRows' => $cashinRows,
+            'start' => $start,
+            'end' => $end,
             'subtitle' => 'Transaksi masuk, transaksi keluar, kas sementara, dan pengajuan.',
         ]);
     }
@@ -28,6 +35,23 @@ class CashflowController extends Controller
             'user' => ['nullable', 'string'],
         ]);
 
+        $rows = $this->cashinRows(
+            $validated['start'],
+            $validated['end'],
+            $validated['user'] ?? 'all'
+        );
+
+        return response()->json([
+            'html' => view('cashflow._cashin-rows', ['rows' => $rows])->render(),
+            'subtitle' => 'Transaksi masuk, transaksi keluar, kas sementara, dan pengajuan.',
+            'status' => count($rows).' data BKM',
+            'filtered' => false,
+            'page' => 1,
+        ]);
+    }
+
+    private function cashinRows(string $start, string $end, string $user): array
+    {
         $sourceUser = $this->sourceUser();
 
         $rows = Cashin::query()
@@ -35,9 +59,9 @@ class CashflowController extends Controller
             ->when(! auth()->user()->isSuperAdmin(), function ($query) use ($sourceUser) {
                 $query->where('kode_unit', $sourceUser->kode_unit);
             })
-            ->whereBetween('tanggal', [$validated['start'], $validated['end']])
-            ->when(($validated['user'] ?? 'all') !== 'all', function ($query) use ($validated) {
-                $query->where('created_by', $validated['user']);
+            ->whereBetween('tanggal', [$start, $end])
+            ->when($user !== 'all', function ($query) use ($user) {
+                $query->where('created_by', $user);
             })
             ->orderBy('kode_transaksi')
             ->get();
@@ -47,7 +71,7 @@ class CashflowController extends Controller
             ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
             ->pluck('nama', 'id');
 
-        $data = $rows->map(function (Cashin $cashin) use ($cashiers, $sourceUser): array {
+        return $rows->map(function (Cashin $cashin) use ($cashiers, $sourceUser): array {
             $canManage = (int) $cashin->created_by === (int) $sourceUser->id
                 || in_array((int) $sourceUser->id, [6, 10], true);
 
@@ -67,9 +91,7 @@ class CashflowController extends Controller
                 'created_by' => (int) $cashin->created_by,
                 'can_manage' => $canManage && (int) $cashin->status !== 1,
             ];
-        });
-
-        return response()->json($data);
+        })->all();
     }
 
     public function customerData(): JsonResponse
