@@ -286,7 +286,8 @@
         @apply min-w-[680px];
     }
 
-    .cashin-detail-table input {
+    .cashin-detail-table input,
+    .cashin-detail-table select {
         @apply w-full min-w-0 rounded-md border border-slate-200 px-2 py-2 text-xs outline-none focus:border-brand-500 disabled:bg-slate-50;
     }
 
