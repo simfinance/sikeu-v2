@@ -1568,14 +1568,20 @@ $invoice = $cashin->kode_transaksi;
 
     private function sourceUser(): object
     {
+        $username = mb_strtolower(trim((string) auth()->user()->username));
+
         $user = DB::connection('db_200')
             ->table('users')
-            ->where('user', auth()->user()->username)
-            ->first();
+            ->whereRaw('LOWER(TRIM(user)) = ?', [$username])
+            ->first([
+                'id',
+                'no_pegawai',
+                'kode_unit',
+            ]);
 
         if (! $user) {
             throw ValidationException::withMessages([
-                'kode_unit' => 'Akun Anda belum terhubung dengan data pengguna transaksi. Silakan hubungi administrator.',
+                'kode_unit' => 'Data pegawai Anda belum ditemukan. Silakan hubungi administrator.',
             ]);
         }
 
