@@ -35,21 +35,6 @@ class EnsureMenuAccess
             return $next($request);
         }
 
-        // Endpoint pendukung BKM mengikuti akses halaman Cashflow yang sudah diberikan.
-        // Autentikasi dan status aktif user tetap diperiksa oleh middleware sebelumnya.
-        if (in_array($routeName, [
-            'cashflow.data',
-            'cashflow.customer.data',
-            'cashflow.customer.store',
-            'cashflow.submit',
-            'cashflow.detail',
-            'cashflow.delete',
-            'cashflow.auto-sort-bkm',
-            'cashflow.print',
-        ], true)) {
-            return $next($request);
-        }
-
         if (! $this->menus->canAccess($user, $routeName)) {
             abort(403, 'Anda tidak memiliki akses ke halaman ini.');
         }
