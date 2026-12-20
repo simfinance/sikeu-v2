@@ -157,45 +157,40 @@
                     @if ($isEdit)
                         <div class="divider"></div>
 
-                        <div class="divider"></div>
-    
                         <div>
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <label for="password" class="label">{{ $isEdit ? 'Password baru' : 'Password' }}</label>
+                                <label for="password" class="label">Password baru</label>
                                 <button type="button" class="btn btn-secondary btn-sm" data-generate-password>
                                     {{ svg('heroicon-o-sparkles', 'size-3.5') }}
                                     Buat password acak
                                 </button>
                             </div>
-    
+
                             <input id="password" name="password" type="password" autocomplete="new-password"
-                                   @if (! $isEdit) required @endif
                                    @class(['input mt-1.5 font-mono', 'input-error' => $errors->has('password')])>
-    
+
                             <p class="field-hint">
                                 Minimal 8 karakter, mengandung huruf dan angka.
-                                @if ($isEdit)
-                                    <strong>Kosongkan jika tidak ingin mengubah password.</strong>
-                                    Jika diubah, sesi login aktif user ini diakhiri.
-                                @endif
+                                <strong>Kosongkan jika tidak ingin mengubah password.</strong>
+                                Jika diubah, sesi login aktif user ini diakhiri.
                             </p>
-    
+
                             @error('password')
                                 <p class="field-error">{{ $message }}</p>
                             @enderror
                         </div>
-    
+
                         <div>
                             <label for="password_confirmation" class="label">Konfirmasi password</label>
                             <input id="password_confirmation" name="password_confirmation" type="password"
                                    autocomplete="new-password" class="input mt-1.5 font-mono">
                         </div>
-    
+
                         <label class="flex cursor-pointer items-center gap-2.5 text-[13px] text-slate-700">
                             <input id="show-password" type="checkbox" class="checkbox">
                             Tampilkan password
                         </label>
-    
+
                         <div id="generated-hint" class="alert alert-warning mb-0" hidden>
                             {{ svg('heroicon-o-exclamation-triangle', 'mt-0.5 size-5 shrink-0') }}
                             <p>Password acak sudah diisi di kedua kolom. <strong>Catat dan sampaikan ke user sekarang.</strong> Password tidak dapat dilihat lagi setelah disimpan.</p>
