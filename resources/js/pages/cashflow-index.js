@@ -898,6 +898,7 @@ async function openCashtempReport(id)
     document.querySelector('#cashtemp-report-customer').value = data.customer_plain;
     document.querySelector('#cashtemp-report-original').value = formatAmount(data.nominal);
     document.querySelector('#cashtemp-report-balance').value = formatAmount(data.sisa);
+    document.querySelector('#cashtemp-report-nominal').value = data.sisa;
     document.querySelector('#cashtemp-report-date-input').value = new Date().toISOString().slice(0, 10);
     document.querySelector('#cashtemp-report-amount').value = data.sisa;
     document.querySelector('#cashtemp-report-reporter').value = data.customer_plain;
@@ -925,6 +926,7 @@ async function saveCashtempReport(event)
             method: 'POST',
             data: {
                 id: document.querySelector('#cashtemp-report-id').value,
+                nominal: document.querySelector('#cashtemp-report-nominal').value,
                 tanggal_report: document.querySelector('#cashtemp-report-date-input').value,
                 nominal_report: document.querySelector('#cashtemp-report-amount').value,
                 pelapor: document.querySelector('#cashtemp-report-reporter').value,
