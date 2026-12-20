@@ -27,6 +27,12 @@ const cashinStatus = document.querySelector('#cashin-form-status');
 const cashinSaveButton = document.querySelector('#cashin-save-button');
 const cashinCustomer = document.querySelector('#cashin-customer');
 const cashinAddCustomerRow = document.querySelector('#cashin-add-customer-row');
+const cashoutDialog = document.querySelector('#cashout-dialog');
+const cashoutForm = document.querySelector('#cashout-form');
+const cashoutStatus = document.querySelector('#cashout-form-status');
+const cashoutSaveButton = document.querySelector('#cashout-save-button');
+const cashoutCustomer = document.querySelector('#cashout-customer');
+const cashoutAddCustomerRow = document.querySelector('#cashout-add-customer-row');
 
 const endpoints = document.querySelector('#cashflow-endpoints');
 
@@ -38,6 +44,11 @@ const urls = {
     cashinDelete: endpoints.dataset.cashinDelete,
     autoSort: endpoints.dataset.autoSort,
     printBase: endpoints.dataset.printBase,
+    cashoutSubmit: endpoints.dataset.cashoutSubmit,
+    cashoutDetail: endpoints.dataset.cashoutDetail,
+    cashoutDelete: endpoints.dataset.cashoutDelete,
+    cashoutAutoSort: endpoints.dataset.cashoutAutoSort,
+    cashoutPrintBase: endpoints.dataset.cashoutPrintBase,
 };
 
 function activateTab(name)
@@ -231,14 +242,14 @@ function loadCashout()
     return request;
 }
 
-async function loadCustomers(selectedId = '')
+async function loadCustomers(selectedId = '', targetSelect = cashinCustomer)
 {
     const response = await requestJson(urls.customerData, {
         method: 'POST',
     });
     const customers = response.data;
 
-    cashinCustomer.innerHTML = '<option value="">Pilih Customer</option>';
+    targetSelect.innerHTML = '<option value="">Pilih Customer</option>';
 
     customers.forEach((customer) =>
     {
@@ -247,12 +258,12 @@ async function loadCustomers(selectedId = '')
         option.value = customer.id;
         option.textContent = customer.text;
 
-        cashinCustomer.append(option);
+        targetSelect.append(option);
     });
 
     if (selectedId !== '')
     {
-        cashinCustomer.value = String(selectedId);
+        targetSelect.value = String(selectedId);
     }
 }
 
@@ -375,6 +386,227 @@ async function openCashinForm(mode = 'create', id = null)
     }
 
     cashinDialog.showModal();
+}
+
+
+function resetCashoutForm()
+{
+    cashoutForm.reset();
+    document.querySelector('#cashout-id').value = 'none';
+    document.querySelector('#cashout-total').value = '0';
+    document.querySelector('#cashout-total-footer').value = '0';
+    document.querySelector('#cashout-invoice').value = '';
+    cashoutStatus.textContent = '';
+    cashoutAddCustomerRow.hidden = true;
+
+    document.querySelectorAll('[data-cashout-amount]').forEach((input) =>
+    {
+        input.value = '0';
+    });
+}
+
+function calculateCashoutTotal()
+{
+    const total = [...document.querySelectorAll('[data-cashout-amount]')]
+        .reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+
+    document.querySelector('#cashout-total').value = formatAmount(total);
+    document.querySelector('#cashout-total-footer').value = formatAmount(total);
+}
+
+function setCashoutFormReadOnly(readOnly)
+{
+    cashoutForm.querySelectorAll('input, select, textarea').forEach((field) =>
+    {
+        field.disabled = readOnly;
+    });
+
+    cashoutSaveButton.hidden = readOnly;
+    document.querySelector('#cashout-add-customer').hidden = readOnly;
+}
+
+async function openCashoutForm(mode = 'create', id = null)
+{
+    resetCashoutForm();
+    setCashoutFormReadOnly(false);
+
+    await loadCustomers('', cashoutCustomer);
+
+    document.querySelector('#cashout-dialog-title').textContent = mode === 'edit'
+        ? 'Ubah BKK'
+        : 'Create BKK';
+
+    if (mode === 'edit' || mode === 'detail')
+    {
+        const data = await requestJson(urls.cashoutDetail, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ id }),
+        });
+
+        if (mode === 'edit' && Number(data.status) === 1)
+        {
+            toast('Transaksi sudah diproses dan tidak dapat diubah.', 'warning');
+
+            return;
+        }
+
+        document.querySelector('#cashout-id').value = data.id;
+        document.querySelector('#cashout-invoice').value = data.kode_transaksi ?? '';
+        document.querySelector('#cashout-date').value = data.tanggal ?? '';
+        document.querySelector('#cashout-description').value = data.keterangan ?? '';
+        document.querySelector('#cashout-total').value = formatAmount(data.nominal);
+        document.querySelector('#cashout-total-footer').value = formatAmount(data.nominal);
+
+        const customerOption = [...cashoutCustomer.options]
+            .find((option) => option.textContent === data.customer);
+
+        if (customerOption)
+        {
+            cashoutCustomer.value = customerOption.value;
+        }
+        else
+        {
+            const option = document.createElement('option');
+
+            option.value = data.customer;
+            option.textContent = data.customer;
+            cashoutCustomer.append(option);
+            cashoutCustomer.value = data.customer;
+        }
+
+        (data.deskripsi ?? []).forEach((detail, index) =>
+        {
+            const number = index + 1;
+
+            ['no_bukti', 'akun', 'deskripsi', 'nominal', 'unit'].forEach((field) =>
+            {
+                const input = document.querySelector('[data-cashout-field="' + field + '_' + number + '"]');
+
+                if (input)
+                {
+                    input.value = detail[field + '_' + number] ?? (field === 'nominal' ? 0 : '');
+                }
+            });
+        });
+
+        calculateCashoutTotal();
+
+        if (mode === 'edit')
+        {
+            cashoutCustomer.disabled = true;
+            document.querySelector('#cashout-add-customer').hidden = true;
+        }
+
+        if (mode === 'detail')
+        {
+            document.querySelector('#cashout-dialog-title').textContent = 'Detail BKK';
+            setCashoutFormReadOnly(true);
+        }
+    }
+
+    cashoutDialog.showModal();
+}
+
+async function saveCashout(event)
+{
+    event.preventDefault();
+
+    if (!cashoutForm.reportValidity())
+    {
+        return;
+    }
+
+    const customerOption = cashoutCustomer.options[cashoutCustomer.selectedIndex];
+
+    if (!customerOption || !customerOption.value)
+    {
+        toast('Silakan pilih customer terlebih dahulu.', 'warning');
+
+        return;
+    }
+
+    const payload = {
+        id: document.querySelector('#cashout-id').value,
+        no_invoice: document.querySelector('#cashout-invoice').value,
+        tanggal: document.querySelector('#cashout-date').value,
+        customer: customerOption.textContent,
+        keterangan: document.querySelector('#cashout-description').value,
+    };
+
+    for (let number = 1; number <= 6; number += 1)
+    {
+        ['no_bukti', 'akun', 'deskripsi', 'nominal', 'unit'].forEach((field) =>
+        {
+            const input = document.querySelector('[data-cashout-field="' + field + '_' + number + '"]');
+
+            payload[field + '_' + number] = input.value === '' ? null : input.value;
+        });
+    }
+
+    cashoutSaveButton.disabled = true;
+    cashoutSaveButton.textContent = 'Sedang menyimpan...';
+
+    try
+    {
+        const result = await requestJson(urls.cashoutSubmit, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+        });
+
+        toast(result.message, 'success');
+        cashoutDialog.close();
+        await loadCashout();
+    }
+    catch (error)
+    {
+        cashoutStatus.textContent = error.message;
+        toast(error.message, 'error');
+    }
+    finally
+    {
+        cashoutSaveButton.disabled = false;
+        cashoutSaveButton.textContent = 'Simpan Transaksi';
+    }
+}
+
+async function deleteCashout(id)
+{
+    const confirmed = await confirmDialog({
+        title: 'Hapus Transaksi?',
+        message: 'Data yang dihapus tidak dapat dipulihkan. Lanjutkan?',
+        confirmText: 'Ya, Lanjutkan!',
+        cancelText: 'Batal',
+        danger: true,
+    });
+
+    if (!confirmed)
+    {
+        return;
+    }
+
+    try
+    {
+        const result = await requestJson(urls.cashoutDelete, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ id }),
+        });
+
+        toast(result.message, 'success');
+        await loadCashout();
+    }
+    catch (error)
+    {
+        toast(error.message, 'error');
+    }
 }
 
 async function saveCashin(event)
@@ -582,6 +814,174 @@ document.querySelector('#auto-sort-bkm')?.addEventListener('click', async () =>
     catch (error)
     {
         toast(error.message, 'error');
+    }
+});
+
+
+document.querySelector('#create-cashout')?.addEventListener('click', () =>
+{
+    openCashoutForm().catch((error) => toast(error.message, 'error'));
+});
+
+document.querySelectorAll('[data-cashout-close]').forEach((button) =>
+{
+    button.addEventListener('click', () =>
+    {
+        cashoutDialog.close();
+    });
+});
+
+cashoutForm?.addEventListener('submit', saveCashout);
+
+document.querySelectorAll('[data-cashout-amount]').forEach((input) =>
+{
+    input.addEventListener('input', calculateCashoutTotal);
+});
+
+document.querySelector('#cashout-add-customer')?.addEventListener('click', () =>
+{
+    cashoutAddCustomerRow.hidden = false;
+    document.querySelector('#cashout-new-customer').focus();
+});
+
+document.querySelector('#cashout-cancel-customer')?.addEventListener('click', () =>
+{
+    cashoutAddCustomerRow.hidden = true;
+    document.querySelector('#cashout-new-customer').value = '';
+});
+
+document.querySelector('#cashout-save-customer')?.addEventListener('click', async () =>
+{
+    const name = document.querySelector('#cashout-new-customer').value.trim();
+
+    if (!name)
+    {
+        toast('Nama customer harus diisi.', 'warning');
+
+        return;
+    }
+
+    try
+    {
+        const result = await requestJson(urls.customerStore, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ nama_customer: name }),
+        });
+
+        await loadCustomers(result.id, cashoutCustomer);
+        cashoutAddCustomerRow.hidden = true;
+        document.querySelector('#cashout-new-customer').value = '';
+        toast(result.message, 'success');
+    }
+    catch (error)
+    {
+        toast(error.message, 'error');
+    }
+});
+
+document.querySelector('#auto-sort-bkk')?.addEventListener('click', async () =>
+{
+    const confirmed = await confirmDialog({
+        title: 'Urutkan Nomor Transaksi?',
+        message: 'Data yang diurutkan tidak dapat dipulihkan. Lanjutkan?',
+        confirmText: 'Ya, Lanjutkan!',
+        cancelText: 'Batal',
+        danger: true,
+    });
+
+    if (!confirmed)
+    {
+        return;
+    }
+
+    try
+    {
+        const result = await requestJson(urls.cashoutAutoSort, {
+            method: 'POST',
+            data: {
+                kode_unit: cashflowUnitFilter?.value ?? '',
+            },
+        });
+
+        toast(result.message, 'success');
+        await loadCashout();
+    }
+    catch (error)
+    {
+        toast(error.message, 'error');
+    }
+});
+
+cashoutBody?.addEventListener('contextmenu', (event) =>
+{
+    const row = event.target.closest('tr[data-cashout-id]');
+
+    if (!row)
+    {
+        return;
+    }
+
+    event.preventDefault();
+
+    cashoutBody.querySelectorAll('tr.is-selected').forEach((selectedRow) =>
+    {
+        selectedRow.classList.remove('is-selected');
+    });
+
+    row.classList.add('is-selected');
+
+    const menu = row.querySelector('.cashin-row-menu');
+
+    if (menu)
+    {
+        menu.open = true;
+    }
+});
+
+cashoutBody?.addEventListener('click', (event) =>
+{
+    const button = event.target.closest('[data-cashout-action]');
+
+    if (!button)
+    {
+        return;
+    }
+
+    const action = button.dataset.cashoutAction;
+    const id = button.dataset.cashoutId;
+
+    if (action === 'add')
+    {
+        openCashoutForm().catch((error) => toast(error.message, 'error'));
+    }
+    else if (action === 'edit')
+    {
+        if (!button.disabled)
+        {
+            openCashoutForm('edit', id).catch((error) => toast(error.message, 'error'));
+        }
+    }
+    else if (action === 'detail')
+    {
+        openCashoutForm('detail', id).catch((error) => toast(error.message, 'error'));
+    }
+    else if (action === 'print')
+    {
+        window.open(urls.cashoutPrintBase + '/' + encodeURIComponent(button.dataset.cashoutToken) + '/print', '_blank', 'noopener');
+    }
+    else if (action === 'delete')
+    {
+        if (!button.disabled)
+        {
+            deleteCashout(id);
+        }
+    }
+    else if (action === 'reload')
+    {
+        loadCashout();
     }
 });
 
