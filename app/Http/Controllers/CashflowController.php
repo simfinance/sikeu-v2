@@ -385,7 +385,7 @@ class CashflowController extends Controller
                 'id' => $cashout->id,
                 'status' => 'success',
                 'title' => 'BKK berhasil disimpan',
-                'message' => 'Data transaksi keluar berhasil disimpan. ',
+                'message' => 'Data transaksi keluar berhasil disimpan.',
                 'kode_transaksi' => $cashout->kode_transaksi,
                 'nominal' => (float) $cashout->nominal,
             ]);
