@@ -985,7 +985,6 @@ class CashflowController extends Controller
     {
         $validated = $request->validate([
             'id' => ['required', 'integer'],
-            'nominal' => ['required', 'numeric', 'min:0'],
             'nominal_report' => ['required', 'numeric', 'min:0.01'],
             'tanggal_report' => ['required', 'date'],
             'pelapor' => ['required', 'string', 'max:255'],
@@ -1021,7 +1020,11 @@ class CashflowController extends Controller
                 abort_if(! $saldoAwal, 422, 'Saldo kas awal kasir belum tersedia.');
 
                 $nominalOld = (float) $saldoAwal->nominal_kas;
-                $nominalNew = $nominalOld + (float) $validated['nominal'];
+                $nominalReported = (float) ReportCashtemp::query()
+                    ->where('id_cashtemp', $cashtemp->id)
+                    ->sum('nominal');
+                $nominalRemaining = max(0, (float) $cashtemp->nominal - $nominalReported);
+                $nominalNew = $nominalOld + $nominalRemaining;
                 $status = $nominalNew >= (float) $cashtemp->nominal ? 1 : 0;
 
                 DB::connection('db_200')
