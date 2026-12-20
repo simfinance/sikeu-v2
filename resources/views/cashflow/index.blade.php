@@ -490,6 +490,7 @@
 
             <div class="cashin-dialog-body">
                 <input type="hidden" id="cashtemp-report-id">
+                <input type="hidden" id="cashtemp-report-nominal">
 
                 <div class="cashin-form-grid">
                     <label class="cashin-form-field">
