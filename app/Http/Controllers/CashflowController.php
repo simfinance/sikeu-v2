@@ -19,7 +19,14 @@ class CashflowController extends Controller
         $start = $request->query('start', now()->startOfMonth()->toDateString());
         $end = $request->query('end', now()->toDateString());
         $isSuperAdmin = auth()->user()->isSuperAdmin();
-        $selectedUnit = $isSuperAdmin ? $request->query('kode_unit') : null;
+        $selectedUnit = null;
+
+        if ($isSuperAdmin) {
+            $selectedUnit = $request->validate([
+                'kode_unit' => ['nullable', 'string', 'max:100'],
+            ])['kode_unit'] ?? null;
+        }
+
         $kodeUnit = $this->cashflowUnitFilter($selectedUnit);
         $unitOptions = $isSuperAdmin ? $this->cashflowUnitOptions() : collect();
 
@@ -67,7 +74,8 @@ class CashflowController extends Controller
     {
         $rows = Cashin::query()
             ->where('is_deleted', 0)
-            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
                 $query->where('kode_unit', $kodeUnit);
             })
             ->whereBetween('tanggal', [$start, $end])
@@ -129,7 +137,8 @@ class CashflowController extends Controller
     {
         $rows = Cashout::query()
             ->where('is_deleted', 0)
-            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
                 $query->where('kode_unit', $kodeUnit);
             })
             ->whereBetween('tanggal', [$start, $end])
