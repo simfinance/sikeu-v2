@@ -7,6 +7,14 @@ const cashinCount = document.querySelector('#cashin-result-count');
 const cashinLoading = document.querySelector('#cashin-loading');
 const startCashin = document.querySelector('#start-cashin');
 const endCashin = document.querySelector('#end-cashin');
+const cashinDialog = document.querySelector('#cashin-dialog');
+const cashinForm = document.querySelector('#cashin-form');
+const cashinStatus = document.querySelector('#cashin-form-status');
+const cashinSaveButton = document.querySelector('#cashin-save-button');
+const cashinCustomer = document.querySelector('#cashin-customer');
+const cashinAddCustomerRow = document.querySelector('#cashin-add-customer-row');
+
+const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
 function activateTab(name)
 {
@@ -81,12 +89,42 @@ function escapeHtml(value)
     });
 }
 
+function formatAmount(value)
+{
+    return new Intl.NumberFormat('id-ID').format(Number(value) || 0);
+}
+
+async function requestJson(url, options = {})
+{
+    const response = await fetch(url, {
+        ...options,
+        headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest',
+            ...(options.method && options.method !== 'GET' ? {
+                'X-CSRF-TOKEN': csrfToken,
+            } : {}),
+            ...options.headers,
+        },
+    });
+
+    const result = await response.json();
+
+    if (!response.ok)
+    {
+        throw new Error(result.message ?? 'Permintaan belum berhasil diproses.');
+    }
+
+    return result;
+}
+
 function renderCashinRows(rows)
 {
     if (!Array.isArray(rows) || rows.length === 0)
     {
         cashinBody.innerHTML = '<tr><td colspan="9" class="empty-state">Tidak ada BKM pada rentang tanggal ini.</td></tr>';
         cashinCount.textContent = '0 data BKM';
+
         return;
     }
 
@@ -96,6 +134,7 @@ function renderCashinRows(rows)
     {
         const statusLabel = Number(row.status) === 1 ? 'Sudah diproses' : 'Belum diproses';
         const statusClass = Number(row.status) === 1 ? 'cashin-status-posted' : 'cashin-status-open';
+        const disabled = row.can_manage ? '' : 'disabled';
 
         return `
             <tr data-cashin-id="${escapeHtml(row.id)}">
@@ -118,11 +157,11 @@ function renderCashinRows(rows)
                         <summary aria-label="Pilihan transaksi">•••</summary>
                         <div class="cashin-row-menu-items">
                             <button type="button" data-cashin-action="add">Tambah Data</button>
-                            <button type="button" data-cashin-action="edit" data-cashin-id="${escapeHtml(row.id)}" ${Number(row.status) === 1 ? 'disabled' : ''}>Ubah Data</button>
+                            <button type="button" data-cashin-action="edit" data-cashin-id="${escapeHtml(row.id)}" ${disabled}>Ubah Data</button>
                             <button type="button" data-cashin-action="reload">Reload Data</button>
                             <button type="button" data-cashin-action="print" data-cashin-token="${escapeHtml(row.token)}">Cetak Nota</button>
                             <button type="button" data-cashin-action="detail" data-cashin-id="${escapeHtml(row.id)}">Lihat Detail</button>
-                            <button type="button" data-cashin-action="delete" data-cashin-id="${escapeHtml(row.id)}" ${Number(row.status) === 1 ? 'disabled' : ''}>Hapus</button>
+                            <button type="button" data-cashin-action="delete" data-cashin-id="${escapeHtml(row.id)}" ${disabled}>Hapus</button>
                         </div>
                     </details>
                 </td>
@@ -144,19 +183,9 @@ async function loadCashin()
 
     try
     {
-        const response = await fetch(`/cashflow/data?${params.toString()}`, {
-            headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-        });
+        const rows = await requestJson(`/cashflow/data?${params.toString()}`);
 
-        if (!response.ok)
-        {
-            throw new Error('Data BKM belum dapat dimuat.');
-        }
-
-        renderCashinRows(await response.json());
+        renderCashinRows(rows);
     }
     catch (error)
     {
@@ -170,19 +199,215 @@ async function loadCashin()
     }
 }
 
-document.querySelector('#search-cashin')?.addEventListener('click', loadCashin);
-
-document.querySelector('#create-cashin')?.addEventListener('click', () =>
+async function loadCustomers(selectedId = '')
 {
-    toast('Form BKM akan disambungkan pada bagian pengisian transaksi.', 'info');
-});
+    const customers = await requestJson('/cashflow/customer/data');
 
-document.querySelector('#auto-sort-bkm')?.addEventListener('click', async () =>
+    cashinCustomer.innerHTML = '<option value="">Pilih Customer</option>';
+
+    customers.forEach((customer) =>
+    {
+        const option = document.createElement('option');
+
+        option.value = customer.id;
+        option.textContent = customer.text;
+
+        cashinCustomer.append(option);
+    });
+
+    if (selectedId !== '')
+    {
+        cashinCustomer.value = String(selectedId);
+    }
+}
+
+function resetCashinForm()
+{
+    cashinForm.reset();
+    document.querySelector('#cashin-id').value = 'none';
+    document.querySelector('#cashin-date').value = new Date().toISOString().slice(0, 10);
+    document.querySelector('#cashin-total').value = '0';
+    document.querySelector('#cashin-total-footer').value = '0';
+    document.querySelector('#cashin-invoice').value = '';
+    cashinStatus.textContent = '';
+    cashinAddCustomerRow.hidden = true;
+
+    document.querySelectorAll('[data-cashin-amount]').forEach((input) =>
+    {
+        input.value = '0';
+    });
+}
+
+function calculateCashinTotal()
+{
+    const total = [...document.querySelectorAll('[data-cashin-amount]')]
+        .reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+
+    document.querySelector('#cashin-total').value = formatAmount(total);
+    document.querySelector('#cashin-total-footer').value = formatAmount(total);
+}
+
+function setCashinFormReadOnly(readOnly)
+{
+    cashinForm.querySelectorAll('input, select, textarea').forEach((field) =>
+    {
+        field.disabled = readOnly;
+    });
+
+    cashinSaveButton.hidden = readOnly;
+    document.querySelector('#cashin-add-customer').hidden = readOnly;
+}
+
+async function openCashinForm(mode = 'create', id = null)
+{
+    resetCashinForm();
+    setCashinFormReadOnly(false);
+
+    await loadCustomers();
+
+    document.querySelector('#cashin-dialog-title').textContent = mode === 'edit'
+        ? 'Ubah BKM'
+        : 'Create BKM';
+
+    if (mode === 'edit' || mode === 'detail')
+    {
+        const data = await requestJson('/cashflow/detail', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ id }),
+        });
+
+        if (mode === 'edit' && Number(data.status) === 1)
+        {
+            toast('Transaksi sudah diproses dan tidak dapat diubah.', 'warning');
+
+            return;
+        }
+
+        document.querySelector('#cashin-id').value = data.id;
+        document.querySelector('#cashin-invoice').value = data.kode_transaksi ?? '';
+        document.querySelector('#cashin-date').value = data.tanggal ?? '';
+        document.querySelector('#cashin-description').value = data.keterangan ?? '';
+        document.querySelector('#cashin-total').value = formatAmount(data.nominal);
+        document.querySelector('#cashin-total-footer').value = formatAmount(data.nominal);
+
+        const customerOption = [...cashinCustomer.options]
+            .find((option) => option.textContent === data.customer);
+
+        if (customerOption)
+        {
+            cashinCustomer.value = customerOption.value;
+        }
+        else
+        {
+            const option = document.createElement('option');
+
+            option.value = data.customer;
+            option.textContent = data.customer;
+            cashinCustomer.append(option);
+            cashinCustomer.value = data.customer;
+        }
+
+        (data.deskripsi ?? []).forEach((detail, index) =>
+        {
+            const number = index + 1;
+
+            ['no_bukti', 'akun', 'deskripsi', 'nominal'].forEach((field) =>
+            {
+                const input = document.querySelector(`[data-cashin-field="${field}_${number}"]`);
+
+                if (input)
+                {
+                    input.value = detail[`${field}_${number}`] ?? (field === 'nominal' ? 0 : '');
+                }
+            });
+        });
+
+        calculateCashinTotal();
+
+        if (mode === 'detail')
+        {
+            document.querySelector('#cashin-dialog-title').textContent = 'Detail BKM';
+            setCashinFormReadOnly(true);
+        }
+    }
+
+    cashinDialog.showModal();
+}
+
+async function saveCashin(event)
+{
+    event.preventDefault();
+
+    if (!cashinForm.reportValidity())
+    {
+        return;
+    }
+
+    const customerOption = cashinCustomer.options[cashinCustomer.selectedIndex];
+
+    if (!customerOption || !customerOption.value)
+    {
+        toast('Silakan pilih customer terlebih dahulu.', 'warning');
+
+        return;
+    }
+
+    const payload = {
+        id: document.querySelector('#cashin-id').value,
+        no_invoice: document.querySelector('#cashin-invoice').value,
+        tanggal: document.querySelector('#cashin-date').value,
+        customer: customerOption.textContent,
+        keterangan: document.querySelector('#cashin-description').value,
+    };
+
+    for (let number = 1; number <= 6; number += 1)
+    {
+        ['no_bukti', 'akun', 'deskripsi', 'nominal'].forEach((field) =>
+        {
+            payload[`${field}_${number}`] = document.querySelector(
+                `[data-cashin-field="${field}_${number}"]`
+            ).value;
+        });
+    }
+
+    cashinSaveButton.disabled = true;
+    cashinSaveButton.textContent = 'Sedang menyimpan...';
+
+    try
+    {
+        const result = await requestJson('/cashflow/submit', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(payload),
+        });
+
+        toast(result.message, 'success');
+        cashinDialog.close();
+        await loadCashin();
+    }
+    catch (error)
+    {
+        cashinStatus.textContent = error.message;
+        toast(error.message, 'error');
+    }
+    finally
+    {
+        cashinSaveButton.disabled = false;
+        cashinSaveButton.textContent = 'Simpan Transaksi';
+    }
+}
+
+async function deleteCashin(id)
 {
     const confirmed = await confirmDialog({
-        title: 'Urutkan Nomor Transaksi?',
-        message: 'Nomor BKM bulan berjalan akan diurutkan kembali. Lanjutkan?',
-        confirmText: 'Ya, Lanjutkan',
+        title: 'Hapus Transaksi?',
+        message: 'Data yang dihapus tidak dapat dipulihkan. Lanjutkan?',
+        confirmText: 'Ya, Lanjutkan!',
         cancelText: 'Batal',
         danger: true,
     });
@@ -194,21 +419,109 @@ document.querySelector('#auto-sort-bkm')?.addEventListener('click', async () =>
 
     try
     {
-        const response = await fetch('/cashflow/auto-sort-bkm', {
+        const result = await requestJson('/cashflow/delete', {
             method: 'POST',
             headers: {
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content ?? '',
+                'Content-Type': 'application/json',
             },
+            body: JSON.stringify({ id }),
         });
 
-        const result = await response.json();
+        toast(result.message, 'success');
+        await loadCashin();
+    }
+    catch (error)
+    {
+        toast(error.message, 'error');
+    }
+}
 
-        if (!response.ok)
-        {
-            throw new Error(result.message ?? 'Nomor BKM belum dapat diurutkan.');
-        }
+document.querySelector('#search-cashin')?.addEventListener('click', loadCashin);
+
+document.querySelector('#create-cashin')?.addEventListener('click', () =>
+{
+    openCashinForm().catch((error) => toast(error.message, 'error'));
+});
+
+document.querySelectorAll('[data-cashin-close]').forEach((button) =>
+{
+    button.addEventListener('click', () =>
+    {
+        cashinDialog.close();
+    });
+});
+
+cashinForm?.addEventListener('submit', saveCashin);
+
+document.querySelectorAll('[data-cashin-amount]').forEach((input) =>
+{
+    input.addEventListener('input', calculateCashinTotal);
+});
+
+document.querySelector('#cashin-add-customer')?.addEventListener('click', () =>
+{
+    cashinAddCustomerRow.hidden = false;
+    document.querySelector('#cashin-new-customer').focus();
+});
+
+document.querySelector('#cashin-cancel-customer')?.addEventListener('click', () =>
+{
+    cashinAddCustomerRow.hidden = true;
+    document.querySelector('#cashin-new-customer').value = '';
+});
+
+document.querySelector('#cashin-save-customer')?.addEventListener('click', async () =>
+{
+    const name = document.querySelector('#cashin-new-customer').value.trim();
+
+    if (!name)
+    {
+        toast('Nama customer harus diisi.', 'warning');
+
+        return;
+    }
+
+    try
+    {
+        const result = await requestJson('/cashflow/customer', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ nama_customer: name }),
+        });
+
+        await loadCustomers(result.id);
+        cashinAddCustomerRow.hidden = true;
+        document.querySelector('#cashin-new-customer').value = '';
+        toast(result.message, 'success');
+    }
+    catch (error)
+    {
+        toast(error.message, 'error');
+    }
+});
+
+document.querySelector('#auto-sort-bkm')?.addEventListener('click', async () =>
+{
+    const confirmed = await confirmDialog({
+        title: 'Urutkan Nomor Transaksi?',
+        message: 'Data yang diurutkan tidak dapat dipulihkan. Lanjutkan?',
+        confirmText: 'Ya, Lanjutkan!',
+        cancelText: 'Batal',
+        danger: true,
+    });
+
+    if (!confirmed)
+    {
+        return;
+    }
+
+    try
+    {
+        const result = await requestJson('/cashflow/auto-sort-bkm', {
+            method: 'POST',
+        });
 
         toast(result.message, 'success');
         await loadCashin();
@@ -229,20 +542,38 @@ cashinBody?.addEventListener('click', (event) =>
     }
 
     const action = button.dataset.cashinAction;
-
-    if (action === 'reload')
-    {
-        loadCashin();
-        return;
-    }
+    const id = button.dataset.cashinId;
 
     if (action === 'add')
     {
-        document.querySelector('#create-cashin')?.click();
-        return;
+        openCashinForm().catch((error) => toast(error.message, 'error'));
     }
-
-    toast('Aksi ini akan disambungkan bersama form dan proses transaksi BKM.', 'info');
+    else if (action === 'edit')
+    {
+        if (!button.disabled)
+        {
+            openCashinForm('edit', id).catch((error) => toast(error.message, 'error'));
+        }
+    }
+    else if (action === 'detail')
+    {
+        openCashinForm('detail', id).catch((error) => toast(error.message, 'error'));
+    }
+    else if (action === 'print')
+    {
+        window.open(`/cashflow/${encodeURIComponent(button.dataset.cashinToken)}/print`, '_blank', 'noopener');
+    }
+    else if (action === 'delete')
+    {
+        if (!button.disabled)
+        {
+            deleteCashin(id);
+        }
+    }
+    else if (action === 'reload')
+    {
+        loadCashin();
+    }
 });
 
 loadCashin();
