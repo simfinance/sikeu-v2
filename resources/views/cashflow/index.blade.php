@@ -16,6 +16,11 @@
         data-cashin-delete="{{ route('cashflow.delete') }}"
         data-auto-sort="{{ route('cashflow.auto-sort-bkm') }}"
         data-print-base="{{ url('/cashflow') }}"
+        data-cashout-submit="{{ route('cashflow.bkk.submit') }}"
+        data-cashout-detail="{{ route('cashflow.bkk.detail') }}"
+        data-cashout-delete="{{ route('cashflow.bkk.delete') }}"
+        data-cashout-auto-sort="{{ route('cashflow.bkk.auto-sort') }}"
+        data-cashout-print-base="{{ url('/cashflow/bkk') }}"
         hidden
     ></div>
 
@@ -132,6 +137,16 @@
                         <span aria-hidden="true">⌕</span>
                         Cari
                     </button>
+
+                    <button type="button" class="cashin-button cashin-button-create" id="create-cashout">
+                        <span aria-hidden="true">＋</span>
+                        Create BKK
+                    </button>
+
+                    <button type="button" class="cashin-button cashin-button-sort" id="auto-sort-bkk">
+                        <span aria-hidden="true">↻</span>
+                        Auto Sort
+                    </button>
                 </form>
             </div>
 
@@ -152,6 +167,7 @@
                             <th class="cashin-hidden-column">Kasir</th>
                             <th class="cashin-hidden-column">Keterangan</th>
                             <th class="cashin-hidden-column">Status</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="cashout-table-body">
@@ -286,6 +302,111 @@
                 <div>
                     <button type="button" class="cashin-button cashin-button-sort" data-cashin-close>Batal</button>
                     <button type="submit" class="cashin-button cashin-button-create" id="cashin-save-button">Simpan Transaksi</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+
+    <dialog class="cashin-dialog" id="cashout-dialog" aria-labelledby="cashout-dialog-title">
+        <form id="cashout-form" class="cashin-form">
+            <div class="cashin-dialog-header">
+                <div>
+                    <h2 id="cashout-dialog-title">Create BKK</h2>
+                    <p>Lengkapi data pengeluaran dan rincian transaksi.</p>
+                </div>
+                <button type="button" class="cashin-dialog-close" data-cashout-close aria-label="Tutup">×</button>
+            </div>
+
+            <div class="cashin-dialog-body">
+                <input type="hidden" id="cashout-id" value="none">
+
+                <div class="cashin-form-grid">
+                    <label class="cashin-form-field">
+                        <span>No. Invoice</span>
+                        <input type="text" id="cashout-invoice" autocomplete="off" placeholder="Nomor dibuat otomatis saat menyimpan">
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Tanggal</span>
+                        <input type="date" id="cashout-date" value="{{ now()->format('Y-m-d') }}" required>
+                    </label>
+
+                    <label class="cashin-form-field cashin-customer-field">
+                        <span>Customer</span>
+                        <div class="cashin-customer-control">
+                            <select id="cashout-customer" required>
+                                <option value="">Pilih Customer</option>
+                            </select>
+                            <button type="button" id="cashout-add-customer" class="cashin-small-button">＋ Customer</button>
+                        </div>
+                        <div class="cashin-add-customer-row" id="cashout-add-customer-row" hidden>
+                            <input type="text" id="cashout-new-customer" placeholder="Nama customer baru">
+                            <button type="button" id="cashout-save-customer" class="cashin-small-button">Simpan</button>
+                            <button type="button" id="cashout-cancel-customer" class="cashin-small-button cashin-small-button-muted">Batal</button>
+                        </div>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Nominal</span>
+                        <input type="text" id="cashout-total" value="0" readonly>
+                    </label>
+
+                    <label class="cashin-form-field cashin-description-field">
+                        <span>Keterangan</span>
+                        <textarea id="cashout-description" rows="2"></textarea>
+                    </label>
+                </div>
+
+                <div class="cashin-detail-heading">
+                    <h3>Rincian Transaksi</h3>
+                    <span>Isi maksimal 6 baris</span>
+                </div>
+
+                <div class="table-wrap cashin-detail-table-wrap">
+                    <table class="data-table cashin-detail-table cashout-detail-table">
+                        <thead>
+                            <tr>
+                                <th>Divisi</th>
+                                <th>Deskripsi</th>
+                                <th class="text-right">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @for ($number = 1; $number <= 6; $number++)
+                                <tr>
+                                    <td>
+                                        <select data-cashout-field="unit_{{ $number }}">
+                                            <option value="">Pilih Divisi</option>
+                                            @foreach ($cashoutDivisions as $division)
+                                                <option value="{{ $division['id'] }}">{{ $division['label'] }}</option>
+                                            @endforeach
+                                        </select>
+                                        <input type="hidden" data-cashout-field="no_bukti_{{ $number }}">
+                                        <input type="hidden" data-cashout-field="akun_{{ $number }}">
+                                    </td>
+                                    <td>
+                                        <input type="text" data-cashout-field="deskripsi_{{ $number }}" autocomplete="off">
+                                    </td>
+                                    <td>
+                                        <input type="number" min="0" step="1" value="0" data-cashout-field="nominal_{{ $number }}" data-cashout-amount>
+                                    </td>
+                                </tr>
+                            @endfor
+                            <tr>
+                                <td colspan="2" class="cashin-total-label">Total</td>
+                                <td><input type="text" id="cashout-total-footer" value="0" readonly></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="cashin-dialog-footer">
+                <span id="cashout-form-status" role="status"></span>
+                <div>
+                    <button type="button" class="cashin-button cashin-button-sort" data-cashout-close>Batal</button>
+                    <button type="submit" class="cashin-button cashin-button-create" id="cashout-save-button">Simpan Transaksi</button>
                 </div>
             </div>
         </form>
