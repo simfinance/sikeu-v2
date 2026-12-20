@@ -95,7 +95,8 @@
         @apply flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600;
     }
 
-    .cashin-filter input {
+    .cashin-filter input,
+.cashin-filter select {
         @apply h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
     }
 
