@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Cashin;
 use App\Models\Cashout;
 use App\Models\CashoutDetail;
+use App\Models\Cashtemp;
 use App\Models\Customer;
 use App\Models\LogCashTransaction;
+use App\Models\ReportCashtemp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -33,10 +35,12 @@ class CashflowController extends Controller
 
         $cashinRows = $this->cashinRows($start, $end, 'all', $kodeUnit);
         $cashoutRows = $this->cashoutRows($start, $end, 'all', $kodeUnit);
+        $cashtempRows = $this->cashtempRows($start, $end, $kodeUnit);
 
         return view('cashflow.index', [
             'cashinRows' => $cashinRows,
             'cashoutRows' => $cashoutRows,
+            'cashtempRows' => $cashtempRows,
             'cashoutDivisions' => $this->cashoutDivisionOptions(),
             'start' => $start,
             'end' => $end,
@@ -606,6 +610,480 @@ class CashflowController extends Controller
         return $options;
     }
 
+    public function cashtempData(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'start' => ['required', 'date'],
+            'end' => ['required', 'date', 'after_or_equal:start'],
+            'kode_unit' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $rows = $this->cashtempRows(
+            $validated['start'],
+            $validated['end'],
+            $this->cashflowUnitFilter($validated['kode_unit'] ?? null)
+        );
+
+        return response()->json([
+            'html' => view('cashflow._cashtemp-rows', ['rows' => $rows])->render(),
+            'status' => count($rows).' data Kas Sementara',
+        ]);
+    }
+
+    private function cashtempRows(string $start, string $end, ?string $kodeUnit = null): array
+    {
+        $rows = Cashtemp::query()
+            ->where('is_deleted', 0)
+            ->where('status', 0)
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                $query->where('kode_unit', $kodeUnit);
+            })
+            ->whereBetween('tanggal', [$start, $end])
+            ->orderBy('kode_transaksi')
+            ->get();
+
+        $cashiers = DB::connection('db_200')
+            ->table('users')
+            ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
+            ->pluck('nama', 'id');
+
+        $employeeCodes = $rows
+            ->where('jenis_cust', 'usk')
+            ->pluck('customer')
+            ->filter()
+            ->unique();
+
+        $studentCodes = $rows
+            ->where('jenis_cust', 'santri')
+            ->pluck('customer')
+            ->filter()
+            ->unique();
+
+        $employees = DB::connection('db_200')
+            ->table('data_karyawan')
+            ->whereIn('no_pegawai', $employeeCodes)
+            ->pluck('nama_pegawai', 'no_pegawai');
+
+        $students = DB::connection('db_200')
+            ->table('data_santri')
+            ->whereIn('kode_siswa', $studentCodes)
+            ->pluck('nama_siswa', 'kode_siswa');
+
+        $reports = ReportCashtemp::query()
+            ->whereIn('id_cashtemp', $rows->pluck('id'))
+            ->selectRaw('id_cashtemp, SUM(nominal) as nominal_report')
+            ->groupBy('id_cashtemp')
+            ->pluck('nominal_report', 'id_cashtemp');
+
+        return $rows->map(function (Cashtemp $cashtemp) use ($cashiers, $employees, $students, $reports): array {
+            $customerName = $cashtemp->jenis_cust === 'santri'
+                ? $students->get($cashtemp->customer, $cashtemp->customer)
+                : $employees->get($cashtemp->customer, $cashtemp->customer);
+
+            $nominalReport = (float) $reports->get($cashtemp->id, 0);
+            $sisa = (float) $cashtemp->nominal - $nominalReport;
+
+            return [
+                'id' => $cashtemp->id,
+                'token' => $cashtemp->token,
+                'kode_transaksi' => $cashtemp->kode_transaksi,
+                'kode_transaksi_plain' => $cashtemp->kode_transaksi,
+                'tanggal' => $cashtemp->tanggal?->format('Y-m-d'),
+                'tanggal_format' => $cashtemp->tanggal?->format('d/m/Y'),
+                'kasir' => $cashiers->get($cashtemp->created_by, '-'),
+                'jenis_cust' => $cashtemp->jenis_cust,
+                'customer' => $cashtemp->customer,
+                'customer_plain' => $customerName,
+                'keterangan' => $cashtemp->keterangan,
+                'nominal' => (float) $cashtemp->nominal,
+                'nominal_format' => number_format((float) $cashtemp->nominal),
+                'nominal_report' => $nominalReport,
+                'sisa' => $sisa,
+                'sisa_format' => number_format($sisa),
+                'status' => (int) $cashtemp->status,
+                'can_manage' => (int) $cashtemp->status === 0,
+            ];
+        })->all();
+    }
+
+    public function cashtempCustomerData(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'jenis_cust' => ['required', 'in:usk,santri'],
+        ]);
+
+        if ($validated['jenis_cust'] === 'santri') {
+            $items = DB::connection('db_200')
+                ->table('data_santri')
+                ->selectRaw('kode_siswa as id, nama_siswa as text')
+                ->orderBy('nama_siswa')
+                ->get();
+        } else {
+            $items = DB::connection('db_200')
+                ->table('data_karyawan')
+                ->selectRaw('no_pegawai as id, nama_pegawai as text')
+                ->orderBy('nama_pegawai')
+                ->get();
+        }
+
+        return response()->json([
+            'data' => $items,
+        ]);
+    }
+
+    public function cashtempCheck(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['nullable', 'integer'],
+            'jenis_cust' => ['required', 'in:usk,santri'],
+            'customer' => ['required', 'string', 'max:100'],
+        ]);
+
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        $count = Cashtemp::query()
+            ->where('is_deleted', 0)
+            ->where('status', 0)
+            ->where('jenis_cust', $validated['jenis_cust'])
+            ->where('customer', $validated['customer'])
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                $query->where('kode_unit', $kodeUnit);
+            })
+            ->when(! empty($validated['id']), function ($query) use ($validated) {
+                $query->where('id', '<>', $validated['id']);
+            })
+            ->count();
+
+        return response()->json([
+            'jumlah_transaksi' => $count,
+            'status' => 'success',
+            'message' => 'Pengecekan data transaksi berhasil.',
+        ]);
+    }
+
+    public function cashtempDetail(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+        ]);
+
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        $cashtemp = Cashtemp::query()
+            ->where('id', $validated['id'])
+            ->where('is_deleted', 0)
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                $query->where('kode_unit', $kodeUnit);
+            })
+            ->firstOrFail();
+
+        $nominalReport = (float) ReportCashtemp::query()
+            ->where('id_cashtemp', $cashtemp->id)
+            ->sum('nominal');
+
+        $customerName = $cashtemp->jenis_cust === 'santri'
+            ? DB::connection('db_200')->table('data_santri')->where('kode_siswa', $cashtemp->customer)->value('nama_siswa')
+            : DB::connection('db_200')->table('data_karyawan')->where('no_pegawai', $cashtemp->customer)->value('nama_pegawai');
+
+        return response()->json([
+            'id' => $cashtemp->id,
+            'token' => $cashtemp->token,
+            'kode_transaksi' => $cashtemp->kode_transaksi,
+            'tanggal' => $cashtemp->tanggal?->format('Y-m-d'),
+            'jenis_cust' => $cashtemp->jenis_cust,
+            'customer' => $cashtemp->customer,
+            'customer_plain' => $customerName ?? $cashtemp->customer,
+            'nominal' => (float) $cashtemp->nominal,
+            'nominal_report' => $nominalReport,
+            'sisa' => (float) $cashtemp->nominal - $nominalReport,
+            'keterangan' => $cashtemp->keterangan,
+            'status' => (int) $cashtemp->status,
+        ]);
+    }
+
+    public function cashtempSubmit(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'string'],
+            'tanggal' => ['required', 'date'],
+            'jenis_cust' => ['required', 'in:usk,santri'],
+            'customer' => ['required', 'string', 'max:100'],
+            'nominal' => ['required', 'numeric', 'min:0.01'],
+            'keterangan' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        if ($validated['jenis_cust'] === 'santri') {
+            validator($validated, [
+                'customer' => ['exists:db_200.data_santri,kode_siswa'],
+            ])->validate();
+        } else {
+            validator($validated, [
+                'customer' => ['exists:db_200.data_karyawan,no_pegawai'],
+            ])->validate();
+        }
+
+        try {
+            $cashtemp = DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit) {
+                if ($validated['id'] === 'none') {
+                    $lastInvoice = Cashtemp::query()
+                        ->where('kode_unit', $sourceUser->kode_unit)
+                        ->where('is_deleted', 0)
+                        ->whereMonth('tanggal', date('m', strtotime($validated['tanggal'])))
+                        ->whereYear('tanggal', date('Y', strtotime($validated['tanggal'])))
+                        ->orderByDesc('kode_transaksi')
+                        ->lockForUpdate()
+                        ->value('kode_transaksi');
+
+                    $sequence = $lastInvoice
+                        ? (int) substr((string) $lastInvoice, 1, 3) + 1
+                        : 1;
+
+                    $kodeTransaksi = 'c'.sprintf('%03d', $sequence).date('my', strtotime($validated['tanggal']));
+
+                    return Cashtemp::query()->create([
+                        'token' => strtoupper(sha1($kodeTransaksi.now()->format('YmdHis'))),
+                        'kode_transaksi' => $kodeTransaksi,
+                        'tanggal' => $validated['tanggal'],
+                        'jenis_cust' => $validated['jenis_cust'],
+                        'customer' => $validated['customer'],
+                        'nominal' => $validated['nominal'],
+                        'keterangan' => $validated['keterangan'],
+                        'status' => 0,
+                        'kode_unit' => $sourceUser->kode_unit,
+                        'created_by' => $sourceUser->id,
+                    ]);
+                }
+
+                $cashtemp = Cashtemp::query()
+                    ->where('id', $validated['id'])
+                    ->where('is_deleted', 0)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                abort_if((int) $cashtemp->status === 1, 422, 'Transaksi yang sudah selesai dilaporkan tidak dapat diubah.');
+
+                $oldData = $cashtemp->toArray();
+
+                $cashtemp->fill([
+                    'tanggal' => $validated['tanggal'],
+                    'jenis_cust' => $validated['jenis_cust'],
+                    'customer' => $validated['customer'],
+                    'nominal' => $validated['nominal'],
+                    'keterangan' => $validated['keterangan'],
+                    'updated_by' => $sourceUser->id,
+                ]);
+                $cashtemp->save();
+
+                LogCashTransaction::query()->create([
+                    'type' => 'cashtemp',
+                    'id_transaksi' => $cashtemp->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Mengubah Data Transaksi. Data Old: '.json_encode($oldData).' <=> Data Ubah: '.json_encode($cashtemp->toArray()),
+                ]);
+
+                return $cashtemp;
+            });
+
+            return response()->json([
+                'id' => $cashtemp->id,
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Data kas sementara berhasil disimpan.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => 'Data kas sementara belum berhasil disimpan.',
+            ], 422);
+        }
+    }
+
+    public function cashtempDelete(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        try {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit) {
+                $cashtemp = Cashtemp::query()
+                    ->where('id', $validated['id'])
+                    ->where('is_deleted', 0)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                abort_if((int) $cashtemp->status === 1, 422, 'Transaksi kas sementara sudah selesai dilaporkan.');
+
+                $cashtemp->update([
+                    'is_deleted' => 1,
+                    'deleted_by' => $sourceUser->id,
+                    'deleted_at' => now(),
+                ]);
+
+                LogCashTransaction::query()->create([
+                    'type' => 'cashtemp',
+                    'id_transaksi' => $cashtemp->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Menghapus data transaksi',
+                ]);
+            });
+
+            return response()->json([
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Data kas sementara berhasil dihapus.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => 'Data kas sementara belum berhasil dihapus.',
+            ], 422);
+        }
+    }
+
+    public function cashtempAccept(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+            'nominal_report' => ['required', 'numeric', 'min:0.01'],
+            'tanggal_report' => ['required', 'date'],
+            'pelapor' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        try {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit) {
+                $cashtemp = Cashtemp::query()
+                    ->where('id', $validated['id'])
+                    ->where('is_deleted', 0)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                abort_if((int) $cashtemp->status === 1, 422, 'Transaksi kas sementara sudah selesai dilaporkan.');
+
+                $saldoAwal = DB::connection('db_200')
+                    ->table('saldo_awal')
+                    ->where('kasir', $sourceUser->id)
+                    ->orderByDesc('tanggal')
+                    ->lockForUpdate()
+                    ->first();
+
+                abort_if(! $saldoAwal, 422, 'Saldo kas awal kasir belum tersedia.');
+
+                $nominalOld = (float) $saldoAwal->nominal_kas;
+                $nominalNew = $nominalOld + (float) $validated['nominal_report'];
+                $nominalReported = (float) ReportCashtemp::query()
+                    ->where('id_cashtemp', $cashtemp->id)
+                    ->sum('nominal');
+                $nominalReported += (float) $validated['nominal_report'];
+                $status = $nominalReported >= (float) $cashtemp->nominal ? 1 : 0;
+
+                DB::connection('db_200')
+                    ->table('saldo_awal')
+                    ->where('id', $saldoAwal->id)
+                    ->update([
+                        'nominal_kas' => $nominalNew,
+                        'updated_at' => now(),
+                    ]);
+
+                ReportCashtemp::query()->create([
+                    'id_cashtemp' => $cashtemp->id,
+                    'pelapor' => $validated['pelapor'],
+                    'keterangan' => $validated['keterangan'] ?? null,
+                    'nominal' => $validated['nominal_report'],
+                    'created_by' => $sourceUser->id,
+                ]);
+
+                $cashtemp->update([
+                    'status' => $status,
+                    'updated_by' => $sourceUser->id,
+                ]);
+
+                LogCashTransaction::query()->create([
+                    'type' => 'cashtemp',
+                    'id_transaksi' => $cashtemp->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Menerima laporan kas sementara dari '.$validated['pelapor'].' dengan nominal '.number_format((float) $validated['nominal_report']),
+                ]);
+
+                LogCashTransaction::query()->create([
+                    'type' => 'saldo_awal',
+                    'id_transaksi' => $saldoAwal->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Saldo awal kasbon bertambah dari penerimaan laporan kas sementara. Saldo lama: '.number_format($nominalOld).' => saldo baru: '.number_format($nominalNew),
+                ]);
+            });
+
+            return response()->json([
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Laporan kas sementara berhasil diterima.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => 'Laporan kas sementara belum berhasil diterima.',
+            ], 422);
+        }
+    }
+
+    public function cashtempPrint(string $token): View
+    {
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        $cashtemp = Cashtemp::query()
+            ->where('token', $token)
+            ->where('is_deleted', 0)
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                $query->where('kode_unit', $kodeUnit);
+            })
+            ->firstOrFail();
+
+        $customer = $cashtemp->jenis_cust === 'santri'
+            ? DB::connection('db_200')->table('data_santri')->where('kode_siswa', $cashtemp->customer)->value('nama_siswa')
+            : DB::connection('db_200')->table('data_karyawan')->where('no_pegawai', $cashtemp->customer)->value('nama_pegawai');
+
+        $cashier = DB::connection('db_200')
+            ->table('users')
+            ->where('id', $cashtemp->created_by)
+            ->value('nama');
+
+        return view('cashflow.print-cashtemp', [
+            'data' => $cashtemp,
+            'customer' => $customer ?? $cashtemp->customer,
+            'cashier' => $cashier ?? '-',
+            'terbilang' => $this->terbilang((int) $cashtemp->nominal).' Rupiah',
+            'tanggalCetak' => $this->formatTanggalIndonesia($cashtemp->created_at),
+        ]);
+    }
+
     public function customerData(): JsonResponse
     {
         $data = DB::connection('db_200')
@@ -1010,8 +1488,15 @@ $invoice = $cashin->kode_transaksi;
             ->distinct()
             ->pluck('kode_unit');
 
+        $cashtempUnits = Cashtemp::query()
+            ->whereNotNull('kode_unit')
+            ->where('kode_unit', '<>', '')
+            ->distinct()
+            ->pluck('kode_unit');
+
         return $cashinUnits
             ->merge($cashoutUnits)
+            ->merge($cashtempUnits)
             ->unique()
             ->sort()
             ->values();
