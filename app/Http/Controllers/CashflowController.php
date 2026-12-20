@@ -160,12 +160,23 @@ class CashflowController extends Controller
         try {
             $cashin = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $deskripsi, $nominal) {
                 if ($validated['id'] === 'none') {
-                    $sequence = Cashin::query()
+                    $count = Cashin::query()
                         ->where('kode_unit', $sourceUser->kode_unit)
-                        ->where('is_deleted', 0)
                         ->whereMonth('tanggal', now()->month)
                         ->whereYear('tanggal', now()->year)
-                        ->count() + 1;
+                        ->count();
+
+                    if ($count === 0) {
+                        $sequence = 1;
+                    } else {
+                        $lastInvoice = Cashin::query()
+                            ->where('kode_unit', $sourceUser->kode_unit)
+                            ->whereMonth('tanggal', now()->month)
+                            ->whereYear('tanggal', now()->year)
+                            ->max('kode_transaksi');
+
+                        $sequence = (int) substr((string) $lastInvoice, 1, 2) + 1;
+                    }
 
                     $kodeTransaksi = 'm'.sprintf('%02d', $sequence).now()->format('my');
 
@@ -195,6 +206,8 @@ class CashflowController extends Controller
                     403
                 );
 
+                $oldData = $cashin->toArray();
+
                 $cashin->fill([
                     'kode_transaksi' => $validated['no_invoice'] ?: $cashin->kode_transaksi,
                     'customer' => $validated['customer'],
@@ -205,6 +218,18 @@ class CashflowController extends Controller
                     'updated_by' => $sourceUser->id,
                 ]);
                 $cashin->save();
+
+                LogCashTransaction::query()->create([
+                    'type' => 'cashin',
+                    'id_transaksi' => $cashin->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Mengubah Data Transaksi. Data Old: '.json_encode($oldData).' <=> Data Ubah: '.json_encode([
+                        'kode_transaksi' => $cashin->kode_transaksi,
+                        'nominal' => $cashin->nominal,
+                        'keterangan' => $cashin->keterangan,
+                        'deskripsi' => $cashin->deskripsi,
+                    ]),
+                ]);
 
                 return $cashin;
             });
@@ -271,6 +296,13 @@ class CashflowController extends Controller
                 $cashin->deleted_at = now();
                 $cashin->kode_transaksi = 'DEL'.now()->format('YmdHis');
                 $cashin->save();
+
+                LogCashTransaction::query()->create([
+                    'type' => 'cashin',
+                    'id_transaksi' => $cashin->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Menghapus data transaksi',
+                ]);
             });
 
             return response()->json([
