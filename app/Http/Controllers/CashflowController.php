@@ -26,18 +26,15 @@ class CashflowController extends Controller
             'user' => ['nullable', 'string'],
         ]);
 
-        $sourceUser = DB::connection('db_200')
-            ->table('users')
-            ->where('user', $request->user()->username)
-            ->first();
-
-        abort_unless($sourceUser, 403);
+        $sourceUser = $this->sourceUser();
 
         $rows = Cashin::query()
             ->where('is_deleted', 0)
-            ->where('kode_unit', $sourceUser->kode_unit ?? null)
+            ->where('kode_unit', $sourceUser->kode_unit)
             ->whereBetween('tanggal', [$validated['start'], $validated['end']])
-            ->when(($validated['user'] ?? 'all') !== 'all', fn ($query) => $query->where('created_by', $validated['user']))
+            ->when(($validated['user'] ?? 'all') !== 'all', function ($query) use ($validated) {
+                $query->where('created_by', $validated['user']);
+            })
             ->orderBy('kode_transaksi')
             ->get();
 
@@ -46,42 +43,274 @@ class CashflowController extends Controller
             ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
             ->pluck('nama', 'id');
 
-        return response()->json($rows->map(fn (Cashin $cashin): array => [
+        $data = $rows->map(function (Cashin $cashin) use ($cashiers, $sourceUser): array {
+            $canManage = (int) $cashin->created_by === (int) $sourceUser->id
+                || in_array((int) $sourceUser->id, [6, 10], true);
+
+            return [
+                'id' => $cashin->id,
+                'token' => $cashin->token,
+                'kode_transaksi_plain' => $cashin->kode_transaksi,
+                'tanggal' => $cashin->tanggal?->format('Y-m-d'),
+                'tanggal_format' => $cashin->tanggal?->format('d/m/Y'),
+                'kasir' => $cashiers->get($cashin->created_by, '-'),
+                'customer' => $cashin->customer,
+                'keterangan' => $cashin->keterangan,
+                'nominal' => (float) $cashin->nominal,
+                'nominal_format' => number_format((float) $cashin->nominal),
+                'status' => (int) $cashin->status,
+                'icon_status' => (int) $cashin->status === 1 ? 'locked' : 'open',
+                'created_by' => (int) $cashin->created_by,
+                'can_manage' => $canManage && (int) $cashin->status !== 1,
+            ];
+        });
+
+        return response()->json($data);
+    }
+
+    public function customerData(): JsonResponse
+    {
+        $data = DB::connection('db_200')
+            ->table('customer')
+            ->select('id', 'nama_customer as text')
+            ->orderBy('nama_customer')
+            ->get();
+
+        return response()->json($data);
+    }
+
+    public function customerSubmit(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'nama_customer' => ['required', 'string', 'max:255'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+
+        $customerId = DB::connection('db_200')
+            ->table('customer')
+            ->insertGetId([
+                'nama_customer' => $validated['nama_customer'],
+                'created_by' => $sourceUser->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+        return response()->json([
+            'id' => $customerId,
+            'text' => $validated['nama_customer'],
+            'status' => 'success',
+            'message' => 'Customer berhasil ditambahkan.',
+        ]);
+    }
+
+    public function cashinDetail(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+        ]);
+
+        $cashin = Cashin::query()
+            ->where('id', $validated['id'])
+            ->where('is_deleted', 0)
+            ->firstOrFail();
+
+        return response()->json([
             'id' => $cashin->id,
-            'token' => $cashin->token,
-            'kode_transaksi_plain' => $cashin->kode_transaksi,
-            'tanggal_format' => $cashin->tanggal?->format('d/m/Y'),
-            'kasir' => $cashiers->get($cashin->created_by, '-'),
+            'kode_transaksi' => $cashin->kode_transaksi,
+            'tanggal' => $cashin->tanggal?->format('Y-m-d'),
             'customer' => $cashin->customer,
+            'nominal' => (float) $cashin->nominal,
             'keterangan' => $cashin->keterangan,
-            'nominal_format' => number_format((float) $cashin->nominal, 0, ',', '.'),
+            'deskripsi' => $cashin->deskripsi ?? [],
             'status' => (int) $cashin->status,
-            'created_by' => $cashin->created_by,
-        ]));
+        ]);
+    }
+
+    public function cashinSubmit(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'string'],
+            'no_invoice' => ['nullable', 'string', 'max:100'],
+            'tanggal' => ['required', 'date'],
+            'customer' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string'],
+            'nominal_1' => ['nullable', 'numeric', 'min:0'],
+            'nominal_2' => ['nullable', 'numeric', 'min:0'],
+            'nominal_3' => ['nullable', 'numeric', 'min:0'],
+            'nominal_4' => ['nullable', 'numeric', 'min:0'],
+            'nominal_5' => ['nullable', 'numeric', 'min:0'],
+            'nominal_6' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+
+        $deskripsi = [];
+
+        for ($index = 1; $index <= 6; $index++) {
+            $deskripsi[] = [
+                'no_bukti_'.$index => $request->input('no_bukti_'.$index),
+                'akun_'.$index => $request->input('akun_'.$index),
+                'deskripsi_'.$index => $request->input('deskripsi_'.$index),
+                'nominal_'.$index => (float) $request->input('nominal_'.$index, 0),
+            ];
+        }
+
+        $nominal = collect(range(1, 6))
+            ->sum(fn (int $index) => (float) $request->input('nominal_'.$index, 0));
+
+        try {
+            $cashin = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $deskripsi, $nominal) {
+                if ($validated['id'] === 'none') {
+                    $sequence = Cashin::query()
+                        ->where('kode_unit', $sourceUser->kode_unit)
+                        ->where('is_deleted', 0)
+                        ->whereMonth('tanggal', now()->month)
+                        ->whereYear('tanggal', now()->year)
+                        ->count() + 1;
+
+                    $kodeTransaksi = 'm'.sprintf('%02d', $sequence).now()->format('my');
+
+                    return Cashin::query()->create([
+                        'kode_transaksi' => $kodeTransaksi,
+                        'token' => sha1($kodeTransaksi.now()->format('YmdHis')),
+                        'tanggal' => $validated['tanggal'],
+                        'customer' => $validated['customer'],
+                        'nominal' => $nominal,
+                        'keterangan' => $request->input('keterangan'),
+                        'deskripsi' => $deskripsi,
+                        'status' => 0,
+                        'kode_unit' => $sourceUser->kode_unit,
+                        'created_by' => $sourceUser->id,
+                    ]);
+                }
+
+                $cashin = Cashin::query()
+                    ->where('id', $validated['id'])
+                    ->where('is_deleted', 0)
+                    ->firstOrFail();
+
+                abort_if((int) $cashin->status === 1, 422, 'Transaksi sudah diproses dan tidak dapat diubah.');
+                abort_unless(
+                    (int) $cashin->created_by === (int) $sourceUser->id
+                    || in_array((int) $sourceUser->id, [6, 10], true),
+                    403
+                );
+
+                $cashin->fill([
+                    'kode_transaksi' => $validated['no_invoice'] ?: $cashin->kode_transaksi,
+                    'customer' => $validated['customer'],
+                    'nominal' => $nominal,
+                    'keterangan' => $request->input('keterangan'),
+                    'deskripsi' => $deskripsi,
+                    'status' => 0,
+                    'updated_by' => $sourceUser->id,
+                ]);
+                $cashin->save();
+
+                return $cashin;
+            });
+
+            return response()->json([
+                'id' => $cashin->id,
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Data BKM berhasil disimpan.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => 'Data BKM belum berhasil disimpan. Silakan periksa kembali isian Anda.',
+            ], 422);
+        }
+    }
+
+    public function cashinDelete(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+
+        try {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser) {
+                $cashin = Cashin::query()
+                    ->where('id', $validated['id'])
+                    ->where('is_deleted', 0)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                abort_if((int) $cashin->status === 1, 422, 'Transaksi sudah diproses ke akunting.');
+                abort_unless(
+                    (int) $cashin->created_by === (int) $sourceUser->id
+                    || in_array((int) $sourceUser->id, [6, 10], true),
+                    403
+                );
+
+                $invoice = $cashin->kode_transaksi;
+
+                $laterRows = Cashin::query()
+                    ->where('kode_unit', $cashin->kode_unit)
+                    ->where('is_deleted', 0)
+                    ->where('kode_transaksi', '>', $invoice)
+                    ->whereMonth('tanggal', now()->month)
+                    ->whereYear('tanggal', now()->year)
+                    ->orderBy('kode_transaksi')
+                    ->get();
+
+                foreach ($laterRows as $row) {
+                    $sequence = max(0, (int) substr($row->kode_transaksi, 1, 2) - 1);
+                    $row->kode_transaksi = 'm'.sprintf('%02d', $sequence).now()->format('my');
+                    $row->save();
+                }
+
+                $cashin->is_deleted = 1;
+                $cashin->deleted_by = $sourceUser->id;
+                $cashin->deleted_at = now();
+                $cashin->kode_transaksi = 'DEL'.now()->format('YmdHis');
+                $cashin->save();
+            });
+
+            return response()->json([
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Data BKM berhasil dihapus.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
     }
 
     public function autoSortBkm(): JsonResponse
     {
         try {
-            $sourceUser = DB::connection('db_200')
-                ->table('users')
-                ->where('user', auth()->user()->username)
-                ->first();
+            $sourceUser = $this->sourceUser();
 
-            abort_unless($sourceUser, 403);
+            DB::connection('db_200')->transaction(function () use ($sourceUser) {
+                $rows = Cashin::query()
+                    ->where('kode_unit', $sourceUser->kode_unit)
+                    ->where('is_deleted', 0)
+                    ->whereMonth('tanggal', now()->month)
+                    ->whereYear('tanggal', now()->year)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get();
 
-            $rows = Cashin::query()
-                ->where('kode_unit', $sourceUser->kode_unit ?? null)
-                ->where('is_deleted', 0)
-                ->whereMonth('tanggal', now()->month)
-                ->whereYear('tanggal', now()->year)
-                ->orderBy('id')
-                ->get();
-
-            foreach ($rows as $index => $cashin) {
-                $cashin->kode_transaksi = 'm'.sprintf('%02d', $index + 1).now()->format('my');
-                $cashin->save();
-            }
+                foreach ($rows as $index => $cashin) {
+                    $cashin->kode_transaksi = 'm'.sprintf('%02d', $index + 1).now()->format('my');
+                    $cashin->save();
+                }
+            });
 
             return response()->json([
                 'status' => 'success',
@@ -95,7 +324,37 @@ class CashflowController extends Controller
                 'status' => 'error',
                 'title' => 'Proses Gagal',
                 'message' => 'Nomor BKM belum dapat diurutkan. Silakan coba kembali.',
-            ], 500);
+            ], 422);
         }
+    }
+
+    public function cashinPrint(string $token): View
+    {
+        $cashin = Cashin::query()
+            ->where('token', $token)
+            ->where('is_deleted', 0)
+            ->firstOrFail();
+
+        $cashier = DB::connection('db_200')
+            ->table('users')
+            ->where('id', $cashin->created_by)
+            ->value('nama');
+
+        return view('cashflow.print-cashin', [
+            'data' => $cashin,
+            'cashier' => $cashier ?? '-',
+        ]);
+    }
+
+    private function sourceUser(): object
+    {
+        $user = DB::connection('db_200')
+            ->table('users')
+            ->where('user', auth()->user()->username)
+            ->first();
+
+        abort_unless($user, 403, 'Akun pengguna tidak ditemukan.');
+
+        return $user;
     }
 }
