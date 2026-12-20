@@ -182,9 +182,14 @@ class CashflowController extends Controller
             'id' => ['required', 'integer'],
         ]);
 
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
         $cashout = Cashout::query()
             ->where('id', $validated['id'])
             ->where('is_deleted', 0)
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                $query->where('kode_unit', $kodeUnit);
+            })
             ->firstOrFail();
 
         $deskripsi = $cashout->deskripsi ?? [];
@@ -236,11 +241,12 @@ class CashflowController extends Controller
             $rules['akun_'.$index] = ['nullable', 'string', 'max:100'];
             $rules['deskripsi_'.$index] = ['nullable', 'string'];
             $rules['nominal_'.$index] = ['nullable', 'numeric', 'min:0'];
-            $rules['unit_'.$index] = ['nullable', 'integer'];
+            $rules['unit_'.$index] = ['nullable', 'integer', 'exists:db_200.unit_rab,id'];
         }
 
         $validated = $request->validate($rules);
         $sourceUser = $this->sourceUser();
+        $kodeUnit = $this->cashflowUnitFilter(null);
         $deskripsi = [];
         $nominal = 0;
 
@@ -260,7 +266,7 @@ class CashflowController extends Controller
         }
 
         try {
-            $cashout = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $deskripsi, $nominal) {
+            $cashout = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $kodeUnit, $deskripsi, $nominal) {
                 if ($validated['id'] === 'none') {
                     $tanggal = $validated['tanggal'];
                     $lastInvoice = Cashout::query()
@@ -293,6 +299,9 @@ class CashflowController extends Controller
                     $cashout = Cashout::query()
                         ->where('id', $validated['id'])
                         ->where('is_deleted', 0)
+                        ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                            $query->where('kode_unit', $kodeUnit);
+                        })
                         ->lockForUpdate()
                         ->firstOrFail();
 
@@ -374,12 +383,16 @@ class CashflowController extends Controller
         ]);
 
         $sourceUser = $this->sourceUser();
+        $kodeUnit = $this->cashflowUnitFilter(null);
 
         try {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser) {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit) {
                 $cashout = Cashout::query()
                     ->where('id', $validated['id'])
                     ->where('is_deleted', 0)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
                     ->lockForUpdate()
                     ->firstOrFail();
 
