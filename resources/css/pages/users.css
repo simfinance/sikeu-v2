@@ -46,3 +46,27 @@
 .divider {
     @apply h-px bg-slate-100;
 }
+
+.employee-results {
+    @apply absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg;
+}
+
+.employee-results[hidden] {
+    display: none;
+}
+
+.employee-result {
+    @apply flex w-full flex-col gap-0.5 border-b border-slate-100 px-3 py-2.5 text-left last:border-b-0 hover:bg-slate-50;
+}
+
+.employee-result-name {
+    @apply text-sm font-medium text-slate-800;
+}
+
+.employee-result-detail {
+    @apply break-all text-xs text-slate-500;
+}
+
+.employee-result-empty {
+    @apply px-3 py-3 text-sm text-slate-500;
+}
