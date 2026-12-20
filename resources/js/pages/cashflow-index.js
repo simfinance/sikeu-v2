@@ -669,7 +669,6 @@ function resetCashtempForm()
 {
     cashtempEntryForm.reset();
     document.querySelector('#cashtemp-id').value = 'none';
-    document.querySelector('#cashtemp-date').value = new Date().toISOString().slice(0, 10);
     cashtempCustomer.innerHTML = '<option value="">Pilih jenis customer terlebih dahulu</option>';
     cashtempCustomer.disabled = true;
     cashtempStatus.textContent = '';
@@ -899,7 +898,6 @@ async function openCashtempReport(id)
     document.querySelector('#cashtemp-report-original').value = formatAmount(data.nominal);
     document.querySelector('#cashtemp-report-balance').value = formatAmount(data.sisa);
     document.querySelector('#cashtemp-report-nominal').value = data.sisa;
-    document.querySelector('#cashtemp-report-date-input').value = new Date().toISOString().slice(0, 10);
     document.querySelector('#cashtemp-report-amount').value = data.sisa;
     document.querySelector('#cashtemp-report-reporter').value = data.customer_plain;
     document.querySelector('#cashtemp-report-description').value = '';
