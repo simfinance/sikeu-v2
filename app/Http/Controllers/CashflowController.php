@@ -303,7 +303,8 @@ class CashflowController extends Controller
                         'kode_unit' => $sourceUser->kode_unit,
                         'created_by' => $sourceUser->id,
                     ]);
-                } else
+}
+                else
                 {
                     $cashout = Cashout::query()
                         ->where('id', $validated['id'])
@@ -377,7 +378,8 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Data BKK berhasil disimpan.',
             ]);
-        } catch (Throwable $exception)
+}
+        catch (Throwable $exception)
         {
             report($exception);
 
@@ -455,7 +457,8 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Data BKK berhasil dihapus.',
             ]);
-        } catch (Throwable $exception)
+}
+        catch (Throwable $exception)
         {
             report($exception);
 
@@ -513,7 +516,8 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Nomor BKK berhasil diurutkan kembali.',
             ]);
-        } catch (Throwable $exception)
+}
+        catch (Throwable $exception)
         {
             report($exception);
 
