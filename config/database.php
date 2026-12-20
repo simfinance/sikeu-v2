@@ -64,6 +64,26 @@ return [
             ]) : [],
         ],
 
+        'db_200' => [
+            'driver' => 'mysql',
+            'url' => env('DB_200_URL'),
+            'host' => env('DB_200_HOST', '127.0.0.1'),
+            'port' => env('DB_200_PORT', '3306'),
+            'database' => env('DB_200_DATABASE', 'DB_200'),
+            'username' => env('DB_200_USERNAME', ''),
+            'password' => env('DB_200_PASSWORD', ''),
+            'unix_socket' => env('DB_200_SOCKET', ''),
+            'charset' => env('DB_200_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_200_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('DB_200_MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),
