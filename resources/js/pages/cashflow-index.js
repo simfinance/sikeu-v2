@@ -225,7 +225,6 @@ function resetCashinForm()
 {
     cashinForm.reset();
     document.querySelector('#cashin-id').value = 'none';
-    document.querySelector('#cashin-date').value = new Date().toISOString().slice(0, 10);
     document.querySelector('#cashin-total').value = '0';
     document.querySelector('#cashin-total-footer').value = '0';
     document.querySelector('#cashin-invoice').value = '';
