@@ -996,11 +996,7 @@ class CashflowController extends Controller
 
                 $nominalOld = (float) $saldoAwal->nominal_kas;
                 $nominalNew = $nominalOld + (float) $validated['nominal_report'];
-                $nominalReported = (float) ReportCashtemp::query()
-                    ->where('id_cashtemp', $cashtemp->id)
-                    ->sum('nominal');
-                $nominalReported += (float) $validated['nominal_report'];
-                $status = $nominalReported >= (float) $cashtemp->nominal ? 1 : 0;
+                $status = $nominalNew >= (float) $cashtemp->nominal ? 1 : 0;
 
                 DB::connection('db_200')
                     ->table('saldo_awal')
