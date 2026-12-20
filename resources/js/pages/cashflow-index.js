@@ -4,6 +4,8 @@ import { confirmDialog, toast } from '../core/ui.js';
 const tabs = [...document.querySelectorAll('[data-cashflow-tab]')];
 const panels = [...document.querySelectorAll('[data-cashflow-panel]')];
 const cashinBody = document.querySelector('#cashin-table-body');
+const $cashinForm = $('#cashin-filter-form');
+const cashinDataUrl = String($cashinForm.data('url'));
 const cashinCount = document.querySelector('#cashin-result-count');
 const cashinLoading = document.querySelector('#cashin-loading');
 const startCashin = document.querySelector('#start-cashin');
@@ -18,7 +20,6 @@ const cashinAddCustomerRow = document.querySelector('#cashin-add-customer-row');
 const endpoints = document.querySelector('#cashflow-endpoints');
 
 const urls = {
-    cashinData: endpoints.dataset.cashinData,
     customerData: endpoints.dataset.customerData,
     customerStore: endpoints.dataset.customerStore,
     cashinSubmit: endpoints.dataset.cashinSubmit,
@@ -85,22 +86,6 @@ tabs.forEach((tab, index) =>
     });
 });
 
-function escapeHtml(value)
-{
-    return String(value ?? '').replace(/[&<>"']/g, (character) =>
-    {
-        const entities = {
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;',
-        };
-
-        return entities[character];
-    });
-}
-
 function formatAmount(value)
 {
     return new Intl.NumberFormat('id-ID').format(Number(value) || 0);
@@ -137,85 +122,41 @@ function requestJson(url, options = {})
     });
 }
 
-function renderCashinRows(rows)
-{
-    if (!Array.isArray(rows) || rows.length === 0)
-    {
-        cashinBody.innerHTML = '<tr><td colspan="9" class="empty-state">Tidak ada BKM pada rentang tanggal ini.</td></tr>';
-        cashinCount.textContent = '0 data BKM';
-
-        return;
-    }
-
-    cashinCount.textContent = `${rows.length} data BKM`;
-
-    cashinBody.innerHTML = rows.map((row, index) =>
-    {
-        const statusLabel = Number(row.status) === 1 ? 'Sudah diproses' : 'Belum diproses';
-        const statusClass = Number(row.status) === 1 ? 'cashin-status-posted' : 'cashin-status-open';
-        const disabled = row.can_manage ? '' : 'disabled';
-
-        return `
-            <tr data-cashin-id="${escapeHtml(row.id)}">
-                <td class="cashin-row-number">${index + 1}</td>
-                <td>
-                    <button type="button" class="cashin-invoice" data-cashin-action="detail" data-cashin-id="${escapeHtml(row.id)}">
-                        ${escapeHtml(row.kode_transaksi_plain)}
-                    </button>
-                </td>
-                <td>${escapeHtml(row.tanggal_format)}</td>
-                <td>${escapeHtml(row.customer)}</td>
-                <td class="text-right cashin-amount">${escapeHtml(row.nominal_format)}</td>
-                <td class="cashin-hidden-column">${escapeHtml(row.kasir)}</td>
-                <td class="cashin-hidden-column">${escapeHtml(row.keterangan)}</td>
-                <td class="cashin-hidden-column">
-                    <span class="cashin-status ${statusClass}">${statusLabel}</span>
-                </td>
-                <td>
-                    <details class="cashin-row-menu">
-                        <summary aria-label="Pilihan transaksi">•••</summary>
-                        <div class="cashin-row-menu-items">
-                            <button type="button" data-cashin-action="add">Tambah Data</button>
-                            <button type="button" data-cashin-action="edit" data-cashin-id="${escapeHtml(row.id)}" ${disabled}>Ubah Data</button>
-                            <button type="button" data-cashin-action="reload">Reload Data</button>
-                            <button type="button" data-cashin-action="print" data-cashin-token="${escapeHtml(row.token)}">Cetak Nota</button>
-                            <button type="button" data-cashin-action="detail" data-cashin-id="${escapeHtml(row.id)}">Lihat Detail</button>
-                            <button type="button" data-cashin-action="delete" data-cashin-id="${escapeHtml(row.id)}" ${disabled}>Hapus</button>
-                        </div>
-                    </details>
-                </td>
-            </tr>
-        `;
-    }).join('');
-}
-
-async function loadCashin()
+function loadCashin()
 {
     cashinLoading.hidden = false;
     cashinCount.textContent = 'Memuat data BKM...';
 
-    const params = new URLSearchParams({
-        start: startCashin.value,
-        end: endCashin.value,
-        user: 'all',
+    const request = $.ajax({
+        url: cashinDataUrl,
+        method: 'GET',
+        dataType: 'json',
+        data: {
+            start: startCashin.value,
+            end: endCashin.value,
+            user: 'all',
+        },
     });
 
-    try
-    {
-        const rows = await requestJson(`${urls.cashinData}?${params.toString()}`);
+    request
+        .done((response) => {
+            cashinBody.innerHTML = response.html;
+            cashinCount.textContent = response.status;
+            $('.page-subtitle').text(response.subtitle);
+        })
+        .fail((xhr) => {
+            const message = xhr.responseJSON?.message
+                ?? 'Data BKM belum dapat dimuat. Silakan coba kembali.';
 
-        renderCashinRows(rows);
-    }
-    catch (error)
-    {
-        cashinBody.innerHTML = '<tr><td colspan="9" class="empty-state">Data BKM belum dapat dimuat. Silakan coba kembali.</td></tr>';
-        cashinCount.textContent = 'Gagal memuat data';
-        toast(error.message, 'error');
-    }
-    finally
-    {
-        cashinLoading.hidden = true;
-    }
+            cashinBody.innerHTML = '<tr><td colspan="9" class="empty-state">Data BKM belum dapat dimuat. Silakan coba kembali.</td></tr>';
+            cashinCount.textContent = 'Gagal memuat data';
+            toast(message, 'error');
+        })
+        .always(() => {
+            cashinLoading.hidden = true;
+        });
+
+    return request;
 }
 
 async function loadCustomers(selectedId = '')
@@ -460,7 +401,10 @@ async function deleteCashin(id)
     }
 }
 
-document.querySelector('#search-cashin')?.addEventListener('click', loadCashin);
+$cashinForm.on('submit', (event) => {
+    event.preventDefault();
+    loadCashin();
+});
 
 document.querySelector('#create-cashin')?.addEventListener('click', () =>
 {
