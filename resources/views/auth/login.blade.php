@@ -30,7 +30,7 @@
                 <div class="relative">
                     <div class="login-logo">{{ \App\Support\Theme::logo() }}</div>
                     <p class="mt-6 text-3xl font-bold tracking-tight">{{ config('app.name') }}</p>
-                    <p class="mt-2 max-w-60 text-sm leading-relaxed text-white/85">Masuk untuk melanjutkan ke sistem.</p>
+                    <p class="mt-2 max-w-60 text-sm leading-relaxed text-white/85">Silakan masuk untuk melanjutkan.</p>
                 </div>
 
                 <ul class="relative space-y-3 text-sm">
@@ -66,11 +66,11 @@
                         <span class="absolute inline-flex size-full rounded-full bg-brand-500/60 motion-safe:animate-ping"></span>
                         <span class="relative inline-flex size-2 rounded-full bg-brand-500"></span>
                     </span>
-                    Autentikasi
+                    Selamat datang
                 </div>
 
                 <h1 class="mt-3 text-2xl font-semibold tracking-tight text-slate-900">Masuk ke akun Anda</h1>
-                <p class="mt-1.5 text-sm text-slate-600">Gunakan username dan password dari administrator.</p>
+                <p class="mt-1.5 text-sm text-slate-600">Masukkan username dan kata sandi Anda untuk melanjutkan.</p>
 
                 @if ($invalid)
                     <div role="alert" class="alert alert-error mt-6 mb-0">
@@ -122,7 +122,7 @@
                     </button>
                 </form>
 
-                <p class="mt-8 text-center text-xs text-slate-500">Butuh akses atau lupa password? Hubungi administrator.</p>
+                <p class="mt-8 text-center text-xs text-slate-500">Kesulitan masuk atau lupa kata sandi? Silakan hubungi administrator.</p>
             </section>
         </div>
     </main>
