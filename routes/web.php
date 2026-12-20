@@ -83,6 +83,10 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
     Route::put('profil/password', [ProfileController::class, 'password'])->middleware('throttle:6,1')->name('profile.password');
     Route::delete('profil/sesi', [ProfileController::class, 'endSessions'])->name('profile.sessions.destroy');
 
+    // Transaksi Masuk (BKM)
+    Route::get('cashflow/data', [\\App\\Http\\Controllers\\CashflowController::class, 'cashinData'])->name('cashflow.data');
+    Route::post('cashflow/auto-sort-bkm', [\\App\\Http\\Controllers\\CashflowController::class, 'autoSortBkm'])->name('cashflow.auto-sort-bkm');
+
     // Management Token
     Route::resource('pengaturan/token-access', TokenController::class)->only(['store'])->names('tokens');
     Route::post('pengaturan/token-access/{token}/resend', [TokenController::class, 'resend'])->name('tokens.resend');
