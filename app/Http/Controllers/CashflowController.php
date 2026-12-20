@@ -87,14 +87,12 @@ class CashflowController extends Controller
 
         $sourceUser = $this->sourceUser();
 
-        $customerId = DB::connection('db_200')
-            ->table('customer')
-            ->insertGetId([
-                'nama_customer' => $validated['nama_customer'],
-                'created_by' => $sourceUser->id,
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        $customer = Customer::query()->create([
+            'nama_customer' => $validated['nama_customer'],
+            'created_by' => $sourceUser->id,
+        ]);
+
+        $customerId = $customer->id;
 
         return response()->json([
             'id' => $customerId,
