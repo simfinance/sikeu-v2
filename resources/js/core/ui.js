@@ -18,7 +18,7 @@ function toastRoot() {
  *
  * @param {string} message
  * @param {'success'|'error'|'warning'|'info'} type
- * @param {{hint?: string, code?: string, duration?: number}} options
+ * @param {{title?: string, hint?: string, code?: string, duration?: number}} options
  */
 export function toast(message, type = 'info', options = {}) {
     const kind = LIFETIME[type] ? type : 'info';
