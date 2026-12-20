@@ -21,6 +21,14 @@
         data-cashout-delete="{{ route('cashflow.bkk.delete') }}"
         data-cashout-auto-sort="{{ route('cashflow.bkk.auto-sort') }}"
         data-cashout-print-base="{{ url('/cashflow/bkk') }}"
+        data-cashtemp-data="{{ route('cashflow.cashtemp.data') }}"
+        data-cashtemp-customers="{{ route('cashflow.cashtemp.customers') }}"
+        data-cashtemp-check="{{ route('cashflow.cashtemp.check') }}"
+        data-cashtemp-submit="{{ route('cashflow.cashtemp.submit') }}"
+        data-cashtemp-detail="{{ route('cashflow.cashtemp.detail') }}"
+        data-cashtemp-delete="{{ route('cashflow.cashtemp.delete') }}"
+        data-cashtemp-accept="{{ route('cashflow.cashtemp.accept') }}"
+        data-cashtemp-print-base="{{ url('/cashflow/kas-sementara') }}"
         hidden
     ></div>
 
@@ -412,29 +420,188 @@
         </form>
     </dialog>
 
-    <div class="cashflow-grid cashflow-grid-bottom">
-        <section class="card cashflow-panel" aria-labelledby="cashtemp-title">
-            <div class="card-header">
-                <h2 id="cashtemp-title" class="card-title">Transaksi Kas Sementara</h2>
-                <span class="badge badge-brand">KBS</span>
+
+    <dialog class="cashin-dialog" id="cashtemp-dialog" aria-labelledby="cashtemp-dialog-title">
+        <form id="cashtemp-form" class="cashin-form">
+            <div class="cashin-dialog-header">
+                <div>
+                    <h2 id="cashtemp-dialog-title">Create Kas Sementara</h2>
+                    <p>Lengkapi informasi penerima dan kebutuhan kas sementara.</p>
+                </div>
+                <button type="button" class="cashin-dialog-close" data-cashtemp-close aria-label="Tutup">×</button>
             </div>
 
-            <div class="table-wrap">
-                <table class="data-table">
+            <div class="cashin-dialog-body">
+                <input type="hidden" id="cashtemp-id" value="none">
+
+                <div class="cashin-form-grid">
+                    <label class="cashin-form-field">
+                        <span>Tanggal</span>
+                        <input type="date" id="cashtemp-date" value="{{ now()->format('Y-m-d') }}" required>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Jenis Customer</span>
+                        <select id="cashtemp-customer-type" required>
+                            <option value="">Pilih Jenis Customer</option>
+                            <option value="usk">Ustadz / Staff / Karyawan</option>
+                            <option value="santri">Santri</option>
+                        </select>
+                    </label>
+
+                    <label class="cashin-form-field cashin-description-field">
+                        <span>Customer</span>
+                        <select id="cashtemp-customer" required disabled>
+                            <option value="">Pilih jenis customer terlebih dahulu</option>
+                        </select>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Nominal</span>
+                        <input type="number" id="cashtemp-nominal" min="0.01" step="1" required>
+                    </label>
+
+                    <label class="cashin-form-field cashin-description-field">
+                        <span>Keperluan</span>
+                        <textarea id="cashtemp-description" rows="3" maxlength="2000" required></textarea>
+                    </label>
+                </div>
+            </div>
+
+            <div class="cashin-dialog-footer">
+                <span id="cashtemp-form-status" role="status"></span>
+                <div>
+                    <button type="button" class="cashin-button cashin-button-sort" data-cashtemp-close>Batal</button>
+                    <button type="submit" class="cashin-button cashin-button-create" id="cashtemp-save-button">Simpan Transaksi</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog class="cashin-dialog" id="cashtemp-report-dialog" aria-labelledby="cashtemp-report-title">
+        <form id="cashtemp-report-form" class="cashin-form">
+            <div class="cashin-dialog-header">
+                <div>
+                    <h2 id="cashtemp-report-title">Terima Laporan Kas Sementara</h2>
+                    <p>Masukkan jumlah laporan yang diterima.</p>
+                </div>
+                <button type="button" class="cashin-dialog-close" data-cashtemp-report-close aria-label="Tutup">×</button>
+            </div>
+
+            <div class="cashin-dialog-body">
+                <input type="hidden" id="cashtemp-report-id">
+
+                <div class="cashin-form-grid">
+                    <label class="cashin-form-field">
+                        <span>Tanggal Transaksi</span>
+                        <input type="date" id="cashtemp-report-date" disabled>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Customer</span>
+                        <input type="text" id="cashtemp-report-customer" disabled>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Nominal Kas</span>
+                        <input type="text" id="cashtemp-report-original" disabled>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Sisa Bon</span>
+                        <input type="text" id="cashtemp-report-balance" disabled>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Tanggal Pelaporan</span>
+                        <input type="date" id="cashtemp-report-date-input" value="{{ now()->format('Y-m-d') }}" required>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Nominal Laporan</span>
+                        <input type="number" id="cashtemp-report-amount" min="0.01" step="1" required>
+                    </label>
+
+                    <label class="cashin-form-field cashin-description-field">
+                        <span>Pelapor</span>
+                        <input type="text" id="cashtemp-report-reporter" maxlength="255" required>
+                    </label>
+
+                    <label class="cashin-form-field cashin-description-field">
+                        <span>Keterangan Laporan</span>
+                        <textarea id="cashtemp-report-description" rows="2" maxlength="2000"></textarea>
+                    </label>
+                </div>
+            </div>
+
+            <div class="cashin-dialog-footer">
+                <span id="cashtemp-report-status" role="status"></span>
+                <div>
+                    <button type="button" class="cashin-button cashin-button-sort" data-cashtemp-report-close>Batal</button>
+                    <button type="submit" class="cashin-button cashin-button-create" id="cashtemp-report-save">Terima Laporan</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <div class="cashflow-grid cashflow-grid-bottom">
+        <section class="card cashflow-panel" aria-labelledby="cashtemp-title">
+            <div class="card-header cashin-header">
+                <div class="cashin-heading">
+                    <h2 id="cashtemp-title" class="card-title">Transaksi Kas Sementara</h2>
+                    <span class="badge badge-brand">KBS</span>
+                </div>
+
+                <form
+                    id="cashtemp-filter-form"
+                    class="cashin-toolbar"
+                    role="search"
+                >
+                    <label class="cashin-filter">
+                        <span>Date From</span>
+                        <input id="start-cashtemp" type="date" value="{{ $start }}">
+                    </label>
+
+                    <label class="cashin-filter">
+                        <span>To</span>
+                        <input id="end-cashtemp" type="date" value="{{ $end }}">
+                    </label>
+
+                    <button type="submit" class="cashin-button cashin-button-search" id="search-cashtemp" aria-label="Cari kas sementara">
+                        <span aria-hidden="true">⌕</span>
+                        Cari
+                    </button>
+
+                    <button type="button" class="cashin-button cashin-button-create" id="create-cashtemp">
+                        <span aria-hidden="true">＋</span>
+                        Create KBS
+                    </button>
+                </form>
+            </div>
+
+            <div class="cashin-table-meta">
+                <span id="cashtemp-result-count">{{ count($cashtempRows) }} data Kas Sementara</span>
+                <span id="cashtemp-loading" hidden>Memuat...</span>
+            </div>
+
+            <div class="table-wrap cashin-table-wrap">
+                <table class="data-table cashin-table" id="data-cashtemp">
                     <thead>
                         <tr>
+                            <th>No.</th>
                             <th>Kode Trx</th>
                             <th>Tanggal</th>
                             <th>Customer</th>
                             <th>Keterangan</th>
                             <th class="text-right">Nominal</th>
                             <th class="text-right">Sisa Bon</th>
+                            <th class="cashin-hidden-column">Kasir</th>
+                            <th class="cashin-hidden-column">Status</th>
+                            <th>Aksi</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td colspan="6" class="empty-state">Belum ada data untuk ditampilkan.</td>
-                        </tr>
+                    <tbody id="cashtemp-table-body">
+                        @include('cashflow._cashtemp-rows', ['rows' => $cashtempRows])
                     </tbody>
                 </table>
             </div>
