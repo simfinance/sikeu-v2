@@ -1052,7 +1052,7 @@ class CashflowController extends Controller
                     'type' => 'cashtemp',
                     'id_transaksi' => $cashtemp->id,
                     'author' => $sourceUser->id,
-                    'activity' => 'Menerima laporan kas sementara dari '.$validated['pelapor'].' dengan nominal '.number_format((float) $validated['nominal_report']),
+                    'activity' => 'Menerima laporan kas sementara dari '.$validated['pelapor'].' pada '.date('d/m/Y', strtotime($validated['tanggal_report'])).' dengan nominal '.number_format((float) $validated['nominal_report']),
                 ]);
 
                 LogCashTransaction::query()->create([
