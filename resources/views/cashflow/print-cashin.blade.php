@@ -5,12 +5,13 @@
     <title>Bukti Kas Masuk - {{ $data->kode_transaksi }}</title>
     @vite('resources/css/pages/cashin-print.css')
     @vite('resources/js/pages/cashin-print.js')
+    @brandHead
 </head>
 <body>
     <main class="cashin-print-page">
         <header class="cashin-print-header">
             <div>
-                @if($data->kode_unit === '002')
+                @if($data->kode_unit == '002')
                     <h1>Pesantren Islam Al Irsyad Putri</h1>
                     <p>Butuh Tengaran Kab Semarang</p>
                     <p>Salatiga Telp. (0298) 3405355</p>
@@ -98,7 +99,7 @@
             </tbody>
         </table>
 
-        <p class="cashin-print-date">Tengaran, {{ $data->tanggal?->translatedFormat('d F Y') }}</p>
+        <p class="cashin-print-date">Tengaran, {{ $tanggalCetak }}</p>
 
         <section class="cashin-print-signatures">
             <div>
