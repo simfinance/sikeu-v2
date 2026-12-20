@@ -397,7 +397,8 @@ class CashflowController extends Controller
             return response()->json([
                 'status' => 'error',
                 'title' => 'Proses Gagal',
-                'message' => 'Data BKK belum berhasil disimpan. Silakan periksa kembali isian Anda.',
+                'message' => 'Data BKK belum berhasil disimpan.',
+                'hint' => 'Periksa kembali data transaksi dan pastikan unit transaksi sudah dipilih.',
             ], 422);
         }
     }
@@ -933,6 +934,7 @@ class CashflowController extends Controller
                 'status' => 'error',
                 'title' => 'Proses Gagal',
                 'message' => 'Data kas sementara belum berhasil disimpan.',
+                'hint' => 'Periksa kembali penerima, nominal, keperluan, dan unit transaksi.',
             ], 422);
         }
     }
@@ -1226,8 +1228,8 @@ class CashflowController extends Controller
                 if ($validated['id'] === 'none') {
                     $count = Cashin::query()
                         ->where('kode_unit', $createUnit)
-                        ->whereMonth('tanggal', now()->month)
-                        ->whereYear('tanggal', now()->year)
+                        ->whereMonth('tanggal', date('m', strtotime($validated['tanggal'])))
+                        ->whereYear('tanggal', date('Y', strtotime($validated['tanggal'])))
                         ->count();
 
                     if ($count === 0) {
@@ -1235,8 +1237,8 @@ class CashflowController extends Controller
                     } else {
                         $lastInvoice = Cashin::query()
                             ->where('kode_unit', $createUnit)
-                            ->whereMonth('tanggal', now()->month)
-                            ->whereYear('tanggal', now()->year)
+                            ->whereMonth('tanggal', date('m', strtotime($validated['tanggal'])))
+                            ->whereYear('tanggal', date('Y', strtotime($validated['tanggal'])))
                             ->max('kode_transaksi');
 
                         $sequence = (int) substr((string) $lastInvoice, 1, 2) + 1;
@@ -1268,7 +1270,8 @@ class CashflowController extends Controller
                     ->firstOrFail();
 
                 abort_if((int) $cashin->status === 1, 422, 'Transaksi sudah diproses dan tidak dapat diubah.');
-$oldData = $cashin->toArray();
+
+                $oldData = $cashin->toArray();
 
                 $cashin->fill([
                     'kode_transaksi' => $validated['no_invoice'] ?: $cashin->kode_transaksi,
@@ -1310,7 +1313,8 @@ $oldData = $cashin->toArray();
             return response()->json([
                 'status' => 'error',
                 'title' => 'Proses Gagal',
-                'message' => 'Data BKM belum berhasil disimpan. Silakan periksa kembali isian Anda.',
+                'message' => 'Data BKM belum berhasil disimpan.',
+                'hint' => 'Periksa kembali customer, rincian nominal, dan unit transaksi.',
             ], 422);
         }
     }
