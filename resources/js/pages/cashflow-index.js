@@ -326,6 +326,12 @@ async function openCashinForm(mode = 'create', id = null)
 
         calculateCashinTotal();
 
+        if (mode === 'edit')
+        {
+            cashinCustomer.disabled = true;
+            document.querySelector('#cashin-add-customer').hidden = true;
+        }
+
         if (mode === 'detail')
         {
             document.querySelector('#cashin-dialog-title').textContent = 'Detail BKM';
