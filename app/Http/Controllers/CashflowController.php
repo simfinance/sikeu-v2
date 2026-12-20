@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cashin;
+use App\Models\Customer;
+use App\Models\LogCashTransaction;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
