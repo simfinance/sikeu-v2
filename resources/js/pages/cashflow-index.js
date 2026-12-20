@@ -228,7 +228,7 @@ function loadCashout()
             const message = xhr.responseJSON?.message
                 ?? 'Data BKK belum dapat dimuat. Silakan coba kembali.';
 
-            cashoutBody.innerHTML = '<tr><td colspan="8" class="empty-state">Data BKK belum dapat dimuat. Silakan coba kembali.</td></tr>';
+            cashoutBody.innerHTML = '<tr><td colspan="9" class="empty-state">Data BKK belum dapat dimuat. Silakan coba kembali.</td></tr>';
             cashoutCount.textContent = 'Gagal memuat data';
             toast(message, 'error');
         })
