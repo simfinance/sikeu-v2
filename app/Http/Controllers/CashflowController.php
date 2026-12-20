@@ -384,8 +384,8 @@ class CashflowController extends Controller
             return response()->json([
                 'id' => $cashout->id,
                 'status' => 'success',
-                'title' => 'Proses Sukses',
-                'message' => 'Data BKK berhasil disimpan.',
+                'title' => 'BKK berhasil disimpan',
+                'message' => 'Data transaksi keluar berhasil disimpan. ',
                 'kode_transaksi' => $cashout->kode_transaksi,
                 'nominal' => (float) $cashout->nominal,
             ]);
@@ -920,7 +920,7 @@ class CashflowController extends Controller
             return response()->json([
                 'id' => $cashtemp->id,
                 'status' => 'success',
-                'title' => 'Proses Sukses',
+                'title' => 'Kas Sementara berhasil disimpan',
                 'message' => 'Data kas sementara berhasil disimpan.',
                 'kode_transaksi' => $cashtemp->kode_transaksi,
                 'nominal' => (float) $cashtemp->nominal,
@@ -1302,8 +1302,8 @@ class CashflowController extends Controller
             return response()->json([
                 'id' => $cashin->id,
                 'status' => 'success',
-                'title' => 'Proses Sukses',
-                'message' => 'Data BKM berhasil disimpan.',
+                'title' => 'BKM berhasil disimpan',
+                'message' => 'Data transaksi masuk berhasil disimpan.',
                 'kode_transaksi' => $cashin->kode_transaksi,
                 'nominal' => (float) $cashin->nominal,
             ]);
