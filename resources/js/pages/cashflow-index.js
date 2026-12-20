@@ -20,6 +20,7 @@ const startCashout = document.querySelector('#start-cashout');
 const endCashout = document.querySelector('#end-cashout');
 const cashoutCount = document.querySelector('#cashout-result-count');
 const cashoutLoading = document.querySelector('#cashout-loading');
+const cashflowUnitFilter = document.querySelector('#cashflow-kode-unit');
 const cashinDialog = document.querySelector('#cashin-dialog');
 const cashinForm = document.querySelector('#cashin-form');
 const cashinStatus = document.querySelector('#cashin-form-status');
@@ -147,6 +148,7 @@ function loadCashin()
             start: startCashin.value,
             end: endCashin.value,
             user: 'all',
+            kode_unit: cashflowUnitFilter?.value ?? '',
         },
     });
 
@@ -196,6 +198,7 @@ function loadCashout()
             start: startCashout.value,
             end: endCashout.value,
             user: 'all',
+            kode_unit: cashflowUnitFilter?.value ?? '',
         },
     });
 
@@ -480,6 +483,11 @@ $cashinForm.on('submit', (event) => {
 
 $cashoutForm.on('submit', (event) => {
     event.preventDefault();
+    loadCashout();
+});
+
+cashflowUnitFilter?.addEventListener('change', () => {
+    loadCashin();
     loadCashout();
 });
 
