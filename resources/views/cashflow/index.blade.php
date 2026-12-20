@@ -19,6 +19,20 @@
         hidden
     ></div>
 
+    @if ($isSuperAdmin)
+        <div class="cashflow-unit-filter">
+            <label class="cashin-filter" for="cashflow-kode-unit">
+                <span>Filter Kode Unit</span>
+                <select id="cashflow-kode-unit" class="cashin-select">
+                    <option value="">Semua Unit</option>
+                    @foreach ($unitOptions as $unit)
+                        <option value="{{ $unit }}" @selected($selectedUnit === (string) $unit)>{{ $unit }}</option>
+                    @endforeach
+                </select>
+            </label>
+        </div>
+    @endif
+
     <div class="cashflow-grid cashflow-grid-top">
         <section class="card cashflow-panel" aria-labelledby="cashin-title">
             <div class="card-header cashin-header">
