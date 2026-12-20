@@ -7,6 +7,19 @@
         @vite('resources/js/pages/cashflow-index.js')
     @endpush
 
+    <div
+        id="cashflow-endpoints"
+        data-cashin-data="{{ route('cashflow.data') }}"
+        data-customer-data="{{ route('cashflow.customer.data') }}"
+        data-customer-store="{{ route('cashflow.customer.store') }}"
+        data-cashin-submit="{{ route('cashflow.submit') }}"
+        data-cashin-detail="{{ route('cashflow.detail') }}"
+        data-cashin-delete="{{ route('cashflow.delete') }}"
+        data-auto-sort="{{ route('cashflow.auto-sort-bkm') }}"
+        data-print-base="{{ url('/cashflow') }}"
+        hidden
+    ></div>
+
     <div class="cashflow-grid cashflow-grid-top">
         <section class="card cashflow-panel" aria-labelledby="cashin-title">
             <div class="card-header cashin-header">
