@@ -635,7 +635,8 @@ class CashflowController extends Controller
         $rows = Cashtemp::query()
             ->where('is_deleted', 0)
             ->where('status', 0)
-            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
                 $query->where('kode_unit', $kodeUnit);
             })
             ->whereBetween('tanggal', [$start, $end])
@@ -675,7 +676,8 @@ class CashflowController extends Controller
             ->groupBy('id_cashtemp')
             ->pluck('nominal_report', 'id_cashtemp');
 
-        return $rows->map(function (Cashtemp $cashtemp) use ($cashiers, $employees, $students, $reports): array {
+        return $rows->map(function (Cashtemp $cashtemp) use ($cashiers, $employees, $students, $reports): array
+        {
             $customerName = $cashtemp->jenis_cust === 'santri'
                 ? $students->get($cashtemp->customer, $cashtemp->customer)
                 : $employees->get($cashtemp->customer, $cashtemp->customer);
@@ -712,13 +714,16 @@ class CashflowController extends Controller
             'jenis_cust' => ['required', 'in:usk,santri'],
         ]);
 
-        if ($validated['jenis_cust'] === 'santri') {
+        if ($validated['jenis_cust'] === 'santri')
+        {
             $items = DB::connection('db_200')
                 ->table('data_santri')
                 ->selectRaw('kode_siswa as id, nama_siswa as text')
                 ->orderBy('nama_siswa')
                 ->get();
-        } else {
+}
+        else
+        {
             $items = DB::connection('db_200')
                 ->table('data_karyawan')
                 ->selectRaw('no_pegawai as id, nama_pegawai as text')
@@ -746,10 +751,12 @@ class CashflowController extends Controller
             ->where('status', 0)
             ->where('jenis_cust', $validated['jenis_cust'])
             ->where('customer', $validated['customer'])
-            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
                 $query->where('kode_unit', $kodeUnit);
             })
-            ->when(! empty($validated['id']), function ($query) use ($validated) {
+            ->when(! empty($validated['id']), function ($query) use ($validated)
+            {
                 $query->where('id', '<>', $validated['id']);
             })
             ->count();
@@ -772,7 +779,8 @@ class CashflowController extends Controller
         $cashtemp = Cashtemp::query()
             ->where('id', $validated['id'])
             ->where('is_deleted', 0)
-            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
                 $query->where('kode_unit', $kodeUnit);
             })
             ->firstOrFail();
@@ -815,19 +823,25 @@ class CashflowController extends Controller
         $sourceUser = $this->sourceUser();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
-        if ($validated['jenis_cust'] === 'santri') {
+        if ($validated['jenis_cust'] === 'santri')
+        {
             validator($validated, [
                 'customer' => ['exists:db_200.data_santri,kode_siswa'],
             ])->validate();
-        } else {
+}
+        else
+        {
             validator($validated, [
                 'customer' => ['exists:db_200.data_karyawan,no_pegawai'],
             ])->validate();
         }
 
-        try {
-            $cashtemp = DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit) {
-                if ($validated['id'] === 'none') {
+        try
+        {
+            $cashtemp = DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            {
+                if ($validated['id'] === 'none')
+                {
                     $lastInvoice = Cashtemp::query()
                         ->where('kode_unit', $sourceUser->kode_unit)
                         ->where('is_deleted', 0)
@@ -860,7 +874,8 @@ class CashflowController extends Controller
                 $cashtemp = Cashtemp::query()
                     ->where('id', $validated['id'])
                     ->where('is_deleted', 0)
-                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
                         $query->where('kode_unit', $kodeUnit);
                     })
                     ->lockForUpdate()
@@ -896,7 +911,9 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Data kas sementara berhasil disimpan.',
             ]);
-        } catch (Throwable $exception) {
+}
+        catch (Throwable $exception)
+        {
             report($exception);
 
             return response()->json([
@@ -916,12 +933,15 @@ class CashflowController extends Controller
         $sourceUser = $this->sourceUser();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
-        try {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit) {
+        try
+        {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            {
                 $cashtemp = Cashtemp::query()
                     ->where('id', $validated['id'])
                     ->where('is_deleted', 0)
-                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
                         $query->where('kode_unit', $kodeUnit);
                     })
                     ->lockForUpdate()
@@ -948,7 +968,9 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Data kas sementara berhasil dihapus.',
             ]);
-        } catch (Throwable $exception) {
+}
+        catch (Throwable $exception)
+        {
             report($exception);
 
             return response()->json([
@@ -973,12 +995,15 @@ class CashflowController extends Controller
         $sourceUser = $this->sourceUser();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
-        try {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit) {
+        try
+        {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            {
                 $cashtemp = Cashtemp::query()
                     ->where('id', $validated['id'])
                     ->where('is_deleted', 0)
-                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
                         $query->where('kode_unit', $kodeUnit);
                     })
                     ->lockForUpdate()
@@ -1040,7 +1065,9 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Laporan kas sementara berhasil diterima.',
             ]);
-        } catch (Throwable $exception) {
+}
+        catch (Throwable $exception)
+        {
             report($exception);
 
             return response()->json([
@@ -1058,7 +1085,8 @@ class CashflowController extends Controller
         $cashtemp = Cashtemp::query()
             ->where('token', $token)
             ->where('is_deleted', 0)
-            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
                 $query->where('kode_unit', $kodeUnit);
             })
             ->firstOrFail();
