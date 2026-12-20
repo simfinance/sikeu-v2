@@ -85,8 +85,8 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
     Route::delete('profil/sesi', [ProfileController::class, 'endSessions'])->name('profile.sessions.destroy');
 
     // Transaksi Masuk (BKM)
-    Route::get('cashflow/data', [CashflowController::class, 'cashinData'])->name('cashflow.data');
-    Route::get('cashflow/customer/data', [CashflowController::class, 'customerData'])->name('cashflow.customer.data');
+    Route::post('cashflow/data', [CashflowController::class, 'cashinData'])->name('cashflow.data');
+    Route::post('cashflow/customer/data', [CashflowController::class, 'customerData'])->name('cashflow.customer.data');
     Route::post('cashflow/customer', [CashflowController::class, 'customerSubmit'])->name('cashflow.customer.store');
     Route::post('cashflow/submit', [CashflowController::class, 'cashinSubmit'])->name('cashflow.submit');
     Route::post('cashflow/detail', [CashflowController::class, 'cashinDetail'])->name('cashflow.detail');
