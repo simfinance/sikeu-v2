@@ -52,13 +52,8 @@ class CashflowController extends Controller
 
     private function cashinRows(string $start, string $end, string $user): array
     {
-        $sourceUser = $this->sourceUser();
-
         $rows = Cashin::query()
             ->where('is_deleted', 0)
-            ->when(! auth()->user()->isSuperAdmin(), function ($query) use ($sourceUser) {
-                $query->where('kode_unit', $sourceUser->kode_unit);
-            })
             ->whereBetween('tanggal', [$start, $end])
             ->when($user !== 'all', function ($query) use ($user) {
                 $query->where('created_by', $user);
@@ -71,10 +66,7 @@ class CashflowController extends Controller
             ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
             ->pluck('nama', 'id');
 
-        return $rows->map(function (Cashin $cashin) use ($cashiers, $sourceUser): array {
-            $canManage = (int) $cashin->created_by === (int) $sourceUser->id
-                || in_array((int) $sourceUser->id, [6, 10], true);
-
+        return $rows->map(function (Cashin $cashin) use ($cashiers): array {
             return [
                 'id' => $cashin->id,
                 'token' => $cashin->token,
@@ -89,7 +81,7 @@ class CashflowController extends Controller
                 'status' => (int) $cashin->status,
                 'icon_status' => (int) $cashin->status === 1 ? 'locked' : 'open',
                 'created_by' => (int) $cashin->created_by,
-                'can_manage' => $canManage && (int) $cashin->status !== 1,
+                'can_manage' => (int) $cashin->status !== 1,
             ];
         })->all();
     }
@@ -228,13 +220,7 @@ class CashflowController extends Controller
                     ->firstOrFail();
 
                 abort_if((int) $cashin->status === 1, 422, 'Transaksi sudah diproses dan tidak dapat diubah.');
-                abort_unless(
-                    (int) $cashin->created_by === (int) $sourceUser->id
-                    || in_array((int) $sourceUser->id, [6, 10], true),
-                    403
-                );
-
-                $oldData = $cashin->toArray();
+$oldData = $cashin->toArray();
 
                 $cashin->fill([
                     'kode_transaksi' => $validated['no_invoice'] ?: $cashin->kode_transaksi,
@@ -296,13 +282,7 @@ class CashflowController extends Controller
                     ->firstOrFail();
 
                 abort_if((int) $cashin->status === 1, 422, 'Transaksi sudah diproses ke akunting.');
-                abort_unless(
-                    (int) $cashin->created_by === (int) $sourceUser->id
-                    || in_array((int) $sourceUser->id, [6, 10], true),
-                    403
-                );
-
-                $invoice = $cashin->kode_transaksi;
+$invoice = $cashin->kode_transaksi;
 
                 $laterRows = Cashin::query()
                     ->where('kode_unit', $cashin->kode_unit)
@@ -354,9 +334,8 @@ class CashflowController extends Controller
         try {
             $sourceUser = $this->sourceUser();
 
-            DB::connection('db_200')->transaction(function () use ($sourceUser) {
+            DB::connection('db_200')->transaction(function () {
                 $rows = Cashin::query()
-                    ->where('kode_unit', $sourceUser->kode_unit)
                     ->where('is_deleted', 0)
                     ->whereMonth('tanggal', now()->month)
                     ->whereYear('tanggal', now()->year)
@@ -494,8 +473,9 @@ class CashflowController extends Controller
             ->where('user', auth()->user()->username)
             ->first();
 
-        abort_unless($user, 403, 'Akun pengguna tidak ditemukan.');
-
-        return $user;
+        return $user ?? (object) [
+            'id' => auth()->id(),
+            'kode_unit' => null,
+        ];
     }
 }
