@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cashin;
+use App\Models\Cashout;
 use App\Models\Customer;
 use App\Models\LogCashTransaction;
 use Illuminate\Http\JsonResponse;
@@ -18,9 +19,11 @@ class CashflowController extends Controller
         $start = $request->query('start', now()->startOfMonth()->toDateString());
         $end = $request->query('end', now()->toDateString());
         $cashinRows = $this->cashinRows($start, $end, 'all');
+        $cashoutRows = $this->cashoutRows($start, $end, 'all');
 
         return view('cashflow.index', [
             'cashinRows' => $cashinRows,
+            'cashoutRows' => $cashoutRows,
             'start' => $start,
             'end' => $end,
             'subtitle' => 'Transaksi masuk, transaksi keluar, kas sementara, dan pengajuan.',
@@ -82,6 +85,65 @@ class CashflowController extends Controller
                 'icon_status' => (int) $cashin->status === 1 ? 'locked' : 'open',
                 'created_by' => (int) $cashin->created_by,
                 'can_manage' => (int) $cashin->status !== 1,
+            ];
+        })->all();
+    }
+
+
+    public function cashoutData(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'start' => ['required', 'date'],
+            'end' => ['required', 'date', 'after_or_equal:start'],
+            'user' => ['nullable', 'string'],
+        ]);
+
+        $rows = $this->cashoutRows(
+            $validated['start'],
+            $validated['end'],
+            $validated['user'] ?? 'all'
+        );
+
+        return response()->json([
+            'html' => view('cashflow._cashout-rows', ['rows' => $rows])->render(),
+            'status' => count($rows).' data BKK',
+        ]);
+    }
+
+    private function cashoutRows(string $start, string $end, string $user): array
+    {
+        $sourceUser = $this->sourceUser();
+
+        $rows = Cashout::query()
+            ->where('is_deleted', 0)
+            ->where('kode_unit', $sourceUser->kode_unit)
+            ->whereBetween('tanggal', [$start, $end])
+            ->when($user !== 'all', function ($query) use ($user) {
+                $query->where('created_by', $user);
+            })
+            ->orderBy('kode_transaksi')
+            ->get();
+
+        $cashiers = DB::connection('db_200')
+            ->table('users')
+            ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
+            ->pluck('nama', 'id');
+
+        return $rows->map(function (Cashout $cashout) use ($cashiers): array {
+            return [
+                'id' => $cashout->id,
+                'token' => $cashout->token,
+                'kode_transaksi_plain' => $cashout->kode_transaksi,
+                'tanggal' => $cashout->tanggal?->format('Y-m-d'),
+                'tanggal_format' => $cashout->tanggal?->format('d/m/Y'),
+                'kasir' => $cashiers->get($cashout->created_by, '-'),
+                'customer' => $cashout->customer,
+                'keterangan' => $cashout->keterangan,
+                'nominal' => (float) $cashout->nominal,
+                'nominal_format' => number_format((float) $cashout->nominal),
+                'status' => (int) $cashout->status,
+                'icon_status' => (int) $cashout->status === 1 ? 'locked' : 'open',
+                'created_by' => (int) $cashout->created_by,
             ];
         })->all();
     }
