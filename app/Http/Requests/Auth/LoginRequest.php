@@ -32,8 +32,8 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.required' => 'Silakan masukkan username Anda.',
-            'password.required' => 'Silakan masukkan kata sandi Anda.',
+            'username.required' => 'Username belum diisi. Silakan masukkan username Anda.',
+            'password.required' => 'Kata sandi belum diisi. Silakan masukkan kata sandi Anda.',
         ];
     }
 
@@ -53,12 +53,12 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Maaf, saat ini kami belum dapat memproses permintaan masuk Anda. Silakan coba beberapa saat lagi.'
+                'Maaf, kami belum bisa memproses permintaan masuk Anda saat ini. Silakan coba lagi beberapa saat.'
             );
         }
 
         if (! $sourceUser || ! is_string($sourceUser->password) || $sourceUser->password === '') {
-            $this->rejectLogin('Username atau kata sandi yang Anda masukkan tidak sesuai. Periksa kembali lalu coba lagi.');
+            $this->rejectLogin('Username atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.');
         }
 
         try {
@@ -67,12 +67,12 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Maaf, terjadi kendala saat memeriksa data masuk Anda. Silakan hubungi administrator.'
+                'Maaf, kami belum bisa memeriksa data masuk Anda saat ini. Silakan coba lagi atau hubungi administrator.'
             );
         }
 
         if (! $passwordIsValid) {
-            $this->rejectLogin('Username atau kata sandi yang Anda masukkan tidak sesuai. Periksa kembali lalu coba lagi.');
+            $this->rejectLogin('Username atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.');
         }
 
         try {
@@ -83,19 +83,19 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Maaf, saat ini kami belum dapat memeriksa hak akses akun Anda. Silakan coba beberapa saat lagi.'
+                'Maaf, kami belum bisa memastikan akun Anda dapat digunakan saat ini. Silakan coba lagi beberapa saat.'
             );
         }
 
         if (! $localUser) {
             $this->rejectLogin(
-                'Username dan kata sandi Anda benar, tetapi akun Anda belum mendapatkan akses ke aplikasi. Silakan hubungi administrator.'
+                'Username dan kata sandi Anda benar, tetapi akun Anda belum terdaftar untuk menggunakan aplikasi ini. Silakan hubungi administrator.'
             );
         }
 
         if (! $localUser->is_active) {
             $this->rejectLogin(
-                'Akun Anda sedang tidak aktif. Silakan hubungi administrator untuk mendapatkan bantuan.',
+                'Akun Anda sedang tidak dapat digunakan. Silakan hubungi administrator untuk mendapatkan bantuan.',
                 $localUser
             );
         }
@@ -129,7 +129,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'username' => "Terlalu banyak percobaan masuk. Silakan tunggu {$seconds} detik sebelum mencoba kembali.",
+            'username' => "Anda sudah mencoba masuk beberapa kali. Tunggu {$seconds} detik, lalu coba lagi.",
         ]);
     }
 
