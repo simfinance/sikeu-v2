@@ -76,3 +76,111 @@
         @apply border-b-0;
     }
 }
+
+
+@layer components {
+    .cashin-header {
+        @apply flex-col items-stretch gap-3;
+    }
+
+    .cashin-heading {
+        @apply flex items-center justify-between gap-3;
+    }
+
+    .cashin-toolbar {
+        @apply flex flex-wrap items-end gap-2;
+    }
+
+    .cashin-filter {
+        @apply flex min-w-0 flex-col gap-1 text-xs font-medium text-slate-600;
+    }
+
+    .cashin-filter input {
+        @apply h-9 rounded-lg border border-slate-200 bg-white px-2 text-sm text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100;
+    }
+
+    .cashin-button {
+        @apply inline-flex h-9 items-center justify-center gap-1 rounded-lg border px-3 text-xs font-semibold transition;
+    }
+
+    .cashin-button-search,
+    .cashin-button-sort {
+        @apply border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+    }
+
+    .cashin-button-create {
+        @apply border-brand-600 bg-brand-600 text-white hover:bg-brand-700;
+    }
+
+    .cashin-table-meta {
+        @apply flex items-center justify-between px-4 py-2 text-xs text-slate-500;
+    }
+
+    .cashin-table-wrap {
+        @apply max-h-[450px] overflow-auto;
+    }
+
+    .cashin-table {
+        @apply min-w-[760px];
+    }
+
+    .cashin-table th,
+    .cashin-table td {
+        @apply whitespace-nowrap;
+    }
+
+    .cashin-row-number {
+        @apply w-12 text-center text-slate-400;
+    }
+
+    .cashin-invoice {
+        @apply font-semibold text-brand-700 underline-offset-2 hover:underline;
+    }
+
+    .cashin-amount {
+        @apply font-semibold tabular-nums;
+    }
+
+    .cashin-hidden-column {
+        @apply hidden;
+    }
+
+    .cashin-status {
+        @apply inline-flex rounded-full px-2 py-1 text-[10px] font-semibold;
+    }
+
+    .cashin-status-open {
+        @apply bg-emerald-50 text-emerald-700;
+    }
+
+    .cashin-status-posted {
+        @apply bg-rose-50 text-rose-700;
+    }
+
+    .cashin-row-menu {
+        @apply relative;
+    }
+
+    .cashin-row-menu summary {
+        @apply cursor-pointer list-none rounded-md px-2 py-1 text-sm font-bold text-slate-500 hover:bg-slate-100;
+    }
+
+    .cashin-row-menu-items {
+        @apply absolute right-0 z-20 mt-1 flex min-w-36 flex-col rounded-lg border border-slate-200 bg-white p-1 shadow-lg;
+    }
+
+    .cashin-row-menu-items button {
+        @apply rounded-md px-3 py-2 text-left text-xs text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40;
+    }
+}
+
+@media (max-width: 639px) {
+    .cashin-toolbar {
+        @apply grid grid-cols-2;
+    }
+
+    .cashin-filter,
+    .cashin-button {
+        @apply w-full;
+    }
+}
