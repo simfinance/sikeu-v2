@@ -9,7 +9,6 @@
 
     <div
         id="cashflow-endpoints"
-        data-cashin-data="{{ route('cashflow.data') }}"
         data-customer-data="{{ route('cashflow.customer.data') }}"
         data-customer-store="{{ route('cashflow.customer.store') }}"
         data-cashin-submit="{{ route('cashflow.submit') }}"
@@ -28,18 +27,25 @@
                     <span class="badge badge-green">BKM</span>
                 </div>
 
-                <div class="cashin-toolbar">
+                <form
+                    id="cashin-filter-form"
+                    method="GET"
+                    action="{{ route('cashflow.index') }}"
+                    data-url="{{ route('cashflow.data') }}"
+                    class="cashin-toolbar"
+                    role="search"
+                >
                     <label class="cashin-filter">
                         <span>Date From</span>
-                        <input id="start-cashin" type="date" value="{{ now()->startOfMonth()->format('Y-m-d') }}">
+                        <input id="start-cashin" name="start" type="date" value="{{ $start }}">
                     </label>
 
                     <label class="cashin-filter">
                         <span>To</span>
-                        <input id="end-cashin" type="date" value="{{ now()->format('Y-m-d') }}">
+                        <input id="end-cashin" name="end" type="date" value="{{ $end }}">
                     </label>
 
-                    <button type="button" class="cashin-button cashin-button-search" id="search-cashin" aria-label="Cari BKM">
+                    <button type="submit" class="cashin-button cashin-button-search" id="search-cashin" aria-label="Cari BKM">
                         <span aria-hidden="true">⌕</span>
                         Cari
                     </button>
@@ -53,11 +59,11 @@
                         <span aria-hidden="true">↻</span>
                         Auto Sort
                     </button>
-                </div>
+                </form>
             </div>
 
             <div class="cashin-table-meta">
-                <span id="cashin-result-count">Memuat data BKM...</span>
+                <span id="cashin-result-count">{{ count($cashinRows) }} data BKM</span>
                 <span id="cashin-loading" hidden>Memuat...</span>
             </div>
 
@@ -77,9 +83,7 @@
                         </tr>
                     </thead>
                     <tbody id="cashin-table-body">
-                        <tr>
-                            <td colspan="9" class="empty-state">Memuat data BKM...</td>
-                        </tr>
+                        @include('cashflow._cashin-rows', ['rows' => $cashinRows])
                     </tbody>
                 </table>
             </div>
