@@ -58,7 +58,8 @@ class CashflowController extends Controller
         $rows = Cashin::query()
             ->where('is_deleted', 0)
             ->whereBetween('tanggal', [$start, $end])
-            ->when($user !== 'all', function ($query) use ($user) {
+            ->when($user !== 'all', function ($query) use ($user)
+            {
                 $query->where('created_by', $user);
             })
             ->orderBy('kode_transaksi')
@@ -129,7 +130,8 @@ class CashflowController extends Controller
             ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
             ->pluck('nama', 'id');
 
-        return $rows->map(function (Cashout $cashout) use ($cashiers): array {
+        return $rows->map(function (Cashout $cashout) use ($cashiers): array
+        {
             return [
                 'id' => $cashout->id,
                 'token' => $cashout->token,
