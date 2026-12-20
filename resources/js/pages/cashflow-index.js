@@ -133,7 +133,7 @@ function loadCashin()
 
     const request = $.ajax({
         url: cashinDataUrl,
-        method: 'GET',
+        method: 'POST',
         dataType: 'json',
         data: {
             start: startCashin.value,
@@ -174,7 +174,10 @@ function loadCashin()
 
 async function loadCustomers(selectedId = '')
 {
-    const customers = await requestJson(urls.customerData);
+    const response = await requestJson(urls.customerData, {
+        method: 'POST',
+    });
+    const customers = response.data;
 
     cashinCustomer.innerHTML = '<option value="">Pilih Customer</option>';
 
