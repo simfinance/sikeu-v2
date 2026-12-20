@@ -12,6 +12,7 @@ use App\Models\ReportCashtemp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Throwable;
 
@@ -237,6 +238,7 @@ class CashflowController extends Controller
     {
         $rules = [
             'id' => ['required', 'string'],
+            'kode_unit' => ['nullable', 'string', 'max:100'],
             'no_invoice' => ['nullable', 'string', 'max:100'],
             'tanggal' => ['required', 'date'],
             'customer' => ['required', 'string', 'max:255'],
@@ -255,6 +257,9 @@ class CashflowController extends Controller
         $validated = $request->validate($rules);
         $sourceUser = $this->sourceUser();
         $kodeUnit = $this->cashflowUnitFilter(null);
+        $createUnit = $validated['id'] === 'none'
+            ? $this->cashflowCreateUnit($sourceUser, $validated['kode_unit'] ?? null)
+            : null;
         $deskripsi = [];
         $nominal = 0;
 
@@ -276,13 +281,13 @@ class CashflowController extends Controller
 
         try
         {
-            $cashout = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $kodeUnit, $deskripsi, $nominal)
+            $cashout = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $kodeUnit, $createUnit, $deskripsi, $nominal)
             {
                 if ($validated['id'] === 'none')
                 {
                     $tanggal = $validated['tanggal'];
                     $lastInvoice = Cashout::query()
-                        ->where('kode_unit', $sourceUser->kode_unit)
+                        ->where('kode_unit', $createUnit)
                         ->where('is_deleted', 0)
                         ->whereMonth('tanggal', date('m', strtotime($tanggal)))
                         ->whereYear('tanggal', date('Y', strtotime($tanggal)))
@@ -304,7 +309,7 @@ class CashflowController extends Controller
                         'keterangan' => $request->input('keterangan'),
                         'deskripsi' => $deskripsi,
                         'status' => 0,
-                        'kode_unit' => $sourceUser->kode_unit,
+                        'kode_unit' => $createUnit,
                         'created_by' => $sourceUser->id,
                     ]);
 }
@@ -381,6 +386,8 @@ class CashflowController extends Controller
                 'status' => 'success',
                 'title' => 'Proses Sukses',
                 'message' => 'Data BKK berhasil disimpan.',
+                'kode_transaksi' => $cashout->kode_transaksi,
+                'nominal' => (float) $cashout->nominal,
             ]);
 }
         catch (Throwable $exception)
@@ -813,6 +820,7 @@ class CashflowController extends Controller
     {
         $validated = $request->validate([
             'id' => ['required', 'string'],
+            'kode_unit' => ['nullable', 'string', 'max:100'],
             'tanggal' => ['required', 'date'],
             'jenis_cust' => ['required', 'in:usk,santri'],
             'customer' => ['required', 'string', 'max:100'],
@@ -822,6 +830,9 @@ class CashflowController extends Controller
 
         $sourceUser = $this->sourceUser();
         $kodeUnit = $this->cashflowUnitFilter(null);
+        $createUnit = $validated['id'] === 'none'
+            ? $this->cashflowCreateUnit($sourceUser, $validated['kode_unit'] ?? null)
+            : null;
 
         if ($validated['jenis_cust'] === 'santri')
         {
@@ -838,12 +849,12 @@ class CashflowController extends Controller
 
         try
         {
-            $cashtemp = DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            $cashtemp = DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit, $createUnit)
             {
                 if ($validated['id'] === 'none')
                 {
                     $lastInvoice = Cashtemp::query()
-                        ->where('kode_unit', $sourceUser->kode_unit)
+                        ->where('kode_unit', $createUnit)
                         ->where('is_deleted', 0)
                         ->whereMonth('tanggal', date('m', strtotime($validated['tanggal'])))
                         ->whereYear('tanggal', date('Y', strtotime($validated['tanggal'])))
@@ -866,7 +877,7 @@ class CashflowController extends Controller
                         'nominal' => $validated['nominal'],
                         'keterangan' => $validated['keterangan'],
                         'status' => 0,
-                        'kode_unit' => $sourceUser->kode_unit,
+                        'kode_unit' => $createUnit,
                         'created_by' => $sourceUser->id,
                     ]);
                 }
@@ -910,6 +921,8 @@ class CashflowController extends Controller
                 'status' => 'success',
                 'title' => 'Proses Sukses',
                 'message' => 'Data kas sementara berhasil disimpan.',
+                'kode_transaksi' => $cashtemp->kode_transaksi,
+                'nominal' => (float) $cashtemp->nominal,
             ]);
         }
         catch (Throwable $exception)
@@ -1175,6 +1188,7 @@ class CashflowController extends Controller
     {
         $validated = $request->validate([
             'id' => ['required', 'string'],
+            'kode_unit' => ['nullable', 'string', 'max:100'],
             'no_invoice' => ['nullable', 'string', 'max:100'],
             'tanggal' => ['required', 'date'],
             'customer' => ['required', 'string', 'max:255'],
@@ -1188,6 +1202,10 @@ class CashflowController extends Controller
         ]);
 
         $sourceUser = $this->sourceUser();
+        $createUnit = $validated['id'] === 'none'
+            ? $this->cashflowCreateUnit($sourceUser, $validated['kode_unit'] ?? null)
+            : null;
+        $kodeUnit = $this->cashflowUnitFilter($validated['kode_unit'] ?? null);
 
         $deskripsi = [];
 
@@ -1204,10 +1222,10 @@ class CashflowController extends Controller
             ->sum(fn (int $index) => (float) $request->input('nominal_'.$index, 0));
 
         try {
-            $cashin = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $deskripsi, $nominal) {
+            $cashin = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $createUnit, $kodeUnit, $deskripsi, $nominal) {
                 if ($validated['id'] === 'none') {
                     $count = Cashin::query()
-                        ->where('kode_unit', $sourceUser->kode_unit)
+                        ->where('kode_unit', $createUnit)
                         ->whereMonth('tanggal', now()->month)
                         ->whereYear('tanggal', now()->year)
                         ->count();
@@ -1216,7 +1234,7 @@ class CashflowController extends Controller
                         $sequence = 1;
                     } else {
                         $lastInvoice = Cashin::query()
-                            ->where('kode_unit', $sourceUser->kode_unit)
+                            ->where('kode_unit', $createUnit)
                             ->whereMonth('tanggal', now()->month)
                             ->whereYear('tanggal', now()->year)
                             ->max('kode_transaksi');
@@ -1224,7 +1242,7 @@ class CashflowController extends Controller
                         $sequence = (int) substr((string) $lastInvoice, 1, 2) + 1;
                     }
 
-                    $kodeTransaksi = 'm'.sprintf('%02d', $sequence).now()->format('my');
+                    $kodeTransaksi = 'm'.sprintf('%02d', $sequence).date('my', strtotime($validated['tanggal']));
 
                     return Cashin::query()->create([
                         'kode_transaksi' => $kodeTransaksi,
@@ -1235,7 +1253,7 @@ class CashflowController extends Controller
                         'keterangan' => $request->input('keterangan'),
                         'deskripsi' => $deskripsi,
                         'status' => 0,
-                        'kode_unit' => $sourceUser->kode_unit,
+                        'kode_unit' => $createUnit,
                         'created_by' => $sourceUser->id,
                     ]);
                 }
@@ -1243,6 +1261,10 @@ class CashflowController extends Controller
                 $cashin = Cashin::query()
                     ->where('id', $validated['id'])
                     ->where('is_deleted', 0)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
                     ->firstOrFail();
 
                 abort_if((int) $cashin->status === 1, 422, 'Transaksi sudah diproses dan tidak dapat diubah.');
@@ -1279,6 +1301,8 @@ $oldData = $cashin->toArray();
                 'status' => 'success',
                 'title' => 'Proses Sukses',
                 'message' => 'Data BKM berhasil disimpan.',
+                'kode_transaksi' => $cashin->kode_transaksi,
+                'nominal' => (float) $cashin->nominal,
             ]);
         } catch (Throwable $exception) {
             report($exception);
@@ -1504,6 +1528,13 @@ $invoice = $cashin->kode_transaksi;
 
     private function cashflowUnitOptions()
     {
+        $userUnits = DB::connection('db_200')
+            ->table('users')
+            ->whereNotNull('kode_unit')
+            ->where('kode_unit', '<>', '')
+            ->distinct()
+            ->pluck('kode_unit');
+
         $cashinUnits = Cashin::query()
             ->whereNotNull('kode_unit')
             ->where('kode_unit', '<>', '')
@@ -1522,7 +1553,8 @@ $invoice = $cashin->kode_transaksi;
             ->distinct()
             ->pluck('kode_unit');
 
-        return $cashinUnits
+        return $userUnits
+            ->merge($cashinUnits)
             ->merge($cashoutUnits)
             ->merge($cashtempUnits)
             ->unique()
@@ -1537,9 +1569,39 @@ $invoice = $cashin->kode_transaksi;
             ->where('user', auth()->user()->username)
             ->first();
 
-        return $user ?? (object) [
-            'id' => auth()->id(),
-            'kode_unit' => null,
-        ];
+        if (! $user) {
+            throw ValidationException::withMessages([
+                'kode_unit' => 'Akun Anda belum terhubung dengan data pengguna transaksi. Silakan hubungi administrator.',
+            ]);
+        }
+
+        return $user;
+    }
+
+    private function cashflowCreateUnit(object $sourceUser, ?string $requestedUnit): string
+    {
+        $kodeUnit = trim((string) ($requestedUnit ?? ''));
+
+        if (auth()->user()->isSuperAdmin() && $kodeUnit === '') {
+            $kodeUnit = trim((string) ($sourceUser->kode_unit ?? ''));
+        }
+
+        if (! auth()->user()->isSuperAdmin()) {
+            $kodeUnit = trim((string) ($sourceUser->kode_unit ?? ''));
+        }
+
+        if ($kodeUnit === '') {
+            throw ValidationException::withMessages([
+                'kode_unit' => 'Unit transaksi belum ditentukan. Pilih unit terlebih dahulu sebelum menyimpan transaksi.',
+            ]);
+        }
+
+        if (auth()->user()->isSuperAdmin() && ! $this->cashflowUnitOptions()->contains(fn ($unit) => (string) $unit === $kodeUnit)) {
+            throw ValidationException::withMessages([
+                'kode_unit' => 'Unit yang dipilih tidak tersedia. Silakan pilih unit lain.',
+            ]);
+        }
+
+        return $kodeUnit;
     }
 }
