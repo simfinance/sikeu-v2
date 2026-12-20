@@ -381,11 +381,16 @@ class CashflowController extends Controller
             'data' => $cashin,
             'cashier' => $cashier ?? '-',
             'terbilang' => $this->terbilang((int) $cashin->nominal).' Rupiah',
+            'tanggalCetak' => $this->formatTanggalIndonesia($cashin->tanggal),
         ]);
     }
 
     private function terbilang(int $number): string
     {
+        if ($number === 0) {
+            return 'Nol';
+        }
+
         $words = [
             '',
             'Satu',
@@ -434,6 +439,26 @@ class CashflowController extends Controller
         }
 
         return $this->terbilang(intdiv($number, 1000000000)).' Miliar '.$this->terbilang($number % 1000000000);
+    }
+
+    private function formatTanggalIndonesia($date): string
+    {
+        $months = [
+            1 => 'Januari',
+            2 => 'Februari',
+            3 => 'Maret',
+            4 => 'April',
+            5 => 'Mei',
+            6 => 'Juni',
+            7 => 'Juli',
+            8 => 'Agustus',
+            9 => 'September',
+            10 => 'Oktober',
+            11 => 'November',
+            12 => 'Desember',
+        ];
+
+        return $date->format('d').' '.$months[(int) $date->format('n')].' '.$date->format('Y');
     }
 
     private function sourceUser(): object
