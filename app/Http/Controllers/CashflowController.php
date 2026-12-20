@@ -58,8 +58,7 @@ class CashflowController extends Controller
         $rows = Cashin::query()
             ->where('is_deleted', 0)
             ->whereBetween('tanggal', [$start, $end])
-            ->when($user !== 'all', function ($query) use ($user)
-            {
+            ->when($user !== 'all', function ($query) use ($user) {
                 $query->where('created_by', $user);
             })
             ->orderBy('kode_transaksi')
