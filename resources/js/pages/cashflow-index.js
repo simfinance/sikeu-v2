@@ -6,6 +6,8 @@ const panels = [...document.querySelectorAll('[data-cashflow-panel]')];
 const cashinBody = document.querySelector('#cashin-table-body');
 const $cashinForm = $('#cashin-filter-form');
 const cashinDataUrl = String($cashinForm.data('url'));
+
+let currentCashinRequest = null;
 const cashinCount = document.querySelector('#cashin-result-count');
 const cashinLoading = document.querySelector('#cashin-loading');
 const startCashin = document.querySelector('#start-cashin');
@@ -124,6 +126,8 @@ function requestJson(url, options = {})
 
 function loadCashin()
 {
+    currentCashinRequest?.abort();
+
     cashinLoading.hidden = false;
     cashinCount.textContent = 'Memuat data BKM...';
 
@@ -138,13 +142,19 @@ function loadCashin()
         },
     });
 
+    currentCashinRequest = request;
+
     request
         .done((response) => {
             cashinBody.innerHTML = response.html;
             cashinCount.textContent = response.status;
             $('.page-subtitle').text(response.subtitle);
         })
-        .fail((xhr) => {
+        .fail((xhr, status) => {
+            if (status === 'abort') {
+                return;
+            }
+
             const message = xhr.responseJSON?.message
                 ?? 'Data BKM belum dapat dimuat. Silakan coba kembali.';
 
@@ -153,7 +163,10 @@ function loadCashin()
             toast(message, 'error');
         })
         .always(() => {
-            cashinLoading.hidden = true;
+            if (currentCashinRequest === request) {
+                currentCashinRequest = null;
+                cashinLoading.hidden = true;
+            }
         });
 
     return request;
