@@ -332,3 +332,10 @@
         @apply justify-end;
     }
 }
+
+
+@layer components {
+    .cashin-table tbody tr.is-selected {
+        @apply bg-brand-50;
+    }
+}
