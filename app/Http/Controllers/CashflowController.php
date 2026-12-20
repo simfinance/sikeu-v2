@@ -102,7 +102,9 @@ class CashflowController extends Controller
             ->orderBy('nama_customer')
             ->get();
 
-        return response()->json($data);
+        return response()->json([
+            'data' => $data,
+        ]);
     }
 
     public function customerSubmit(Request $request): JsonResponse
