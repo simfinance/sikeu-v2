@@ -16,7 +16,7 @@
         @vite('resources/js/pages/users-form.js')
     @endpush
 
-    <form id="user-form" method="POST"
+    <form id="user-form" data-employee-search-url="{{ route('users.pegawai') }}" method="POST"
           action="{{ $isEdit ? route('users.update', $user) : route('users.store') }}"
           novalidate>
         @csrf
@@ -46,10 +46,27 @@
                 </div>
 
                 <div class="card-body space-y-4">
+                    @if (! $isEdit)
+                        <div class="relative">
+                            <label for="employee-search" class="label">Cari pegawai dari DB_200</label>
+                            <input id="employee-search" type="search" class="input mt-1.5"
+                                   autocomplete="off" placeholder="Ketik nama, username, email, atau nomor HP..."
+                                   aria-controls="employee-results" aria-autocomplete="list">
+                            <input id="source_user_id" name="source_user_id" type="hidden"
+                                   value="{{ old('source_user_id') }}">
+                            <div id="employee-results" class="employee-results" role="listbox" hidden></div>
+                            <p class="field-hint">Pilih satu pegawai. Identitas akan diisi otomatis dari DB_200.</p>
+                            @error('source_user_id')
+                                <p class="field-error">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
                     <div>
                         <label for="name" class="label">Nama lengkap</label>
                         <input id="name" name="name" type="text" value="{{ old('name', $user?->name) }}"
-                               maxlength="100" required autocomplete="off" placeholder="Contoh: Budi Santoso"
+                               maxlength="100" required autocomplete="off" placeholder="Nama lengkap"
+                               @readonly(! $isEdit)
                                @class(['input mt-1.5', 'input-error' => $errors->has('name')])>
                         @error('name')
                             <p class="field-error">{{ $message }}</p>
@@ -60,7 +77,7 @@
                         <label for="username" class="label">Username</label>
                         <input id="username" name="username" type="text" value="{{ old('username', $user?->username) }}"
                                maxlength="50" required autocomplete="off" autocapitalize="none" spellcheck="false"
-                               placeholder="Contoh: budi.santoso"
+                               placeholder="Username" @readonly(! $isEdit)
                                @class(['input mt-1.5 font-mono', 'input-error' => $errors->has('username')])>
                         <p class="field-hint">Dipakai untuk masuk. Huruf kecil, angka, titik, garis bawah, dan tanda hubung.</p>
                         @error('username')
@@ -72,12 +89,20 @@
                         <label for="email" class="label">Email</label>
                         <input id="email" name="email" type="email" value="{{ old('email', $user?->email) }}"
                                maxlength="150" required autocomplete="off" autocapitalize="none"
-                               placeholder="nama@perusahaan.com"
+                               placeholder="Email" @readonly(! $isEdit)
                                @class(['input mt-1.5', 'input-error' => $errors->has('email')])>
                         @error('email')
                             <p class="field-error">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    @if (! $isEdit)
+                        <div>
+                            <label for="phone" class="label">Nomor HP</label>
+                            <input id="phone" name="phone" type="text" value="{{ old('phone') }}"
+                                   maxlength="30" readonly class="input mt-1.5" placeholder="Terisi otomatis dari DB_200">
+                        </div>
+                    @endif
                 </div>
             </section>
 
