@@ -1,0 +1,76 @@
+@layer components {
+    .cashflow-grid {
+        @apply grid min-w-0 gap-3;
+    }
+
+    .cashflow-grid-top {
+        @apply grid-cols-1 xl:grid-cols-2;
+    }
+
+    .cashflow-grid-bottom {
+        @apply mt-3 grid-cols-1 2xl:grid-cols-5;
+    }
+
+    .cashflow-grid-bottom > .cashflow-panel:first-child {
+        @apply 2xl:col-span-3;
+    }
+
+    .cashflow-grid-bottom > .cashflow-panel:last-child {
+        @apply 2xl:col-span-2;
+    }
+
+    .cashflow-panel {
+        @apply min-w-0 overflow-hidden;
+    }
+
+    .cashflow-panel .table-wrap {
+        @apply min-h-48;
+    }
+
+    .cashflow-panel .data-table th,
+    .cashflow-panel .data-table td {
+        @apply whitespace-nowrap;
+    }
+
+    .cashflow-panel .data-table .empty-state {
+        @apply h-36 whitespace-normal;
+    }
+
+    .cashflow-tabs {
+        @apply flex flex-wrap gap-1 border-b border-slate-100 px-3 pt-3;
+    }
+
+    .cashflow-tab {
+        @apply rounded-t-lg border-b-2 border-transparent px-3 py-2 text-left text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800;
+    }
+
+    .cashflow-tab.is-active {
+        @apply border-brand-600 bg-brand-50/60 text-brand-700;
+    }
+
+    .cashflow-tab:focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand-600;
+    }
+
+    .cashflow-tab-panel[hidden] {
+        display: none;
+    }
+}
+
+@media (max-width: 639px) {
+    .cashflow-panel .card-header {
+        @apply items-start;
+    }
+
+    .cashflow-tabs {
+        @apply flex-col;
+    }
+
+    .cashflow-tab {
+        @apply rounded-lg border-b-0;
+    }
+
+    .cashflow-tab.is-active {
+        @apply border-b-0;
+    }
+}
