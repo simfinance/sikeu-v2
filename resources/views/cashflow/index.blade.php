@@ -586,7 +586,7 @@
             </div>
 
             <div class="table-wrap cashin-table-wrap">
-                <table class="data-table cashin-table" id="data-cashtemp">
+                <table class="data-table cashin-table cashtemp-table" id="data-cashtemp">
                     <thead>
                         <tr>
                             <th>No.</th>
