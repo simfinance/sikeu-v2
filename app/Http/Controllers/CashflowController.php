@@ -329,22 +329,20 @@ class CashflowController extends Controller
                     ]);
                 }
 
-                foreach ($deskripsi as $detail) {
-                    $number = count(array_filter($detail, fn ($value, $key) => str_starts_with((string) $key, 'unit_') && $value !== null, ARRAY_FILTER_USE_BOTH));
+                for ($index = 1; $index <= 6; $index++) {
+                    $unit = $request->input('unit_'.$index);
 
-                    if ($number === 0) {
+                    if ($unit === null || $unit === '') {
                         continue;
                     }
 
-                    $index = (int) substr(array_key_first(array_filter($detail, fn ($value, $key) => str_starts_with((string) $key, 'unit_') && $value !== null, ARRAY_FILTER_USE_BOTH)), 5);
-
                     CashoutDetail::query()->create([
                         'cashout_id' => $cashout->id,
-                        'unit_kerja' => $detail['unit_'.$index],
-                        'no_bukti' => $detail['no_bukti_'.$index],
-                        'akun' => $detail['akun_'.$index],
-                        'deskripsi' => $detail['deskripsi_'.$index],
-                        'nominal' => $detail['nominal_'.$index],
+                        'unit_kerja' => (int) $unit,
+                        'no_bukti' => $request->input('no_bukti_'.$index),
+                        'akun' => $request->input('akun_'.$index),
+                        'deskripsi' => $request->input('deskripsi_'.$index),
+                        'nominal' => (float) $request->input('nominal_'.$index, 0),
                         'is_deleted' => 0,
                     ]);
                 }
