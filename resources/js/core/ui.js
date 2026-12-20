@@ -28,7 +28,13 @@ export function toast(message, type = 'info', options = {}) {
         role: kind === 'error' ? 'alert' : 'status',
     });
 
-    const $body = $('<div>', { class: 'toast-body' }).append($('<p>', { class: 'toast-message' }).text(message));
+    const $body = $('<div>', { class: 'toast-body' });
+
+    if (options.title) {
+        $body.append($('<p>', { class: 'toast-title' }).text(options.title));
+    }
+
+    $body.append($('<p>', { class: 'toast-message' }).text(message));
 
     if (options.hint) {
         $body.append($('<p>', { class: 'toast-hint' }).text(options.hint));
