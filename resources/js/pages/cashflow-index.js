@@ -1,3 +1,4 @@
+import $ from 'jquery';
 import { confirmDialog, toast } from '../core/ui.js';
 
 const tabs = [...document.querySelectorAll('[data-cashflow-tab]')];
@@ -14,7 +15,18 @@ const cashinSaveButton = document.querySelector('#cashin-save-button');
 const cashinCustomer = document.querySelector('#cashin-customer');
 const cashinAddCustomerRow = document.querySelector('#cashin-add-customer-row');
 
-const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+const endpoints = document.querySelector('#cashflow-endpoints');
+
+const urls = {
+    cashinData: endpoints.dataset.cashinData,
+    customerData: endpoints.dataset.customerData,
+    customerStore: endpoints.dataset.customerStore,
+    cashinSubmit: endpoints.dataset.cashinSubmit,
+    cashinDetail: endpoints.dataset.cashinDetail,
+    cashinDelete: endpoints.dataset.cashinDelete,
+    autoSort: endpoints.dataset.autoSort,
+    printBase: endpoints.dataset.printBase,
+};
 
 function activateTab(name)
 {
@@ -94,28 +106,35 @@ function formatAmount(value)
     return new Intl.NumberFormat('id-ID').format(Number(value) || 0);
 }
 
-async function requestJson(url, options = {})
+function requestJson(url, options = {})
 {
-    const response = await fetch(url, {
-        ...options,
-        headers: {
-            'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest',
-            ...(options.method && options.method !== 'GET' ? {
-                'X-CSRF-TOKEN': csrfToken,
-            } : {}),
-            ...options.headers,
-        },
-    });
+    const method = options.method ?? 'GET';
+    const headers = options.headers ?? {};
+    const data = options.body ?? options.data;
 
-    const result = await response.json();
-
-    if (!response.ok)
+    return new Promise((resolve, reject) =>
     {
-        throw new Error(result.message ?? 'Permintaan belum berhasil diproses.');
-    }
+        $.ajax({
+            url,
+            method,
+            dataType: 'json',
+            data,
+            contentType: headers['Content-Type'] ?? 'application/x-www-form-urlencoded; charset=UTF-8',
+            processData: typeof data === 'string' ? false : true,
+            skipGlobalError: true,
+        })
+            .done(resolve)
+            .fail((xhr) =>
+            {
+                const errors = xhr.responseJSON?.errors;
+                const firstError = errors ? Object.values(errors)[0]?.[0] : null;
+                const message = firstError
+                    ?? xhr.responseJSON?.message
+                    ?? 'Permintaan belum berhasil diproses.';
 
-    return result;
+                reject(new Error(message));
+            });
+    });
 }
 
 function renderCashinRows(rows)
@@ -183,7 +202,7 @@ async function loadCashin()
 
     try
     {
-        const rows = await requestJson(`/cashflow/data?${params.toString()}`);
+        const rows = await requestJson(`${urls.cashinData}?${params.toString()}`);
 
         renderCashinRows(rows);
     }
@@ -201,7 +220,7 @@ async function loadCashin()
 
 async function loadCustomers(selectedId = '')
 {
-    const customers = await requestJson('/cashflow/customer/data');
+    const customers = await requestJson(urls.customerData);
 
     cashinCustomer.innerHTML = '<option value="">Pilih Customer</option>';
 
@@ -270,7 +289,7 @@ async function openCashinForm(mode = 'create', id = null)
 
     if (mode === 'edit' || mode === 'detail')
     {
-        const data = await requestJson('/cashflow/detail', {
+        const data = await requestJson(urls.cashinDetail, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -383,7 +402,7 @@ async function saveCashin(event)
 
     try
     {
-        const result = await requestJson('/cashflow/submit', {
+        const result = await requestJson(urls.cashinSubmit, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -424,7 +443,7 @@ async function deleteCashin(id)
 
     try
     {
-        const result = await requestJson('/cashflow/delete', {
+        const result = await requestJson(urls.cashinDelete, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -488,7 +507,7 @@ document.querySelector('#cashin-save-customer')?.addEventListener('click', async
 
     try
     {
-        const result = await requestJson('/cashflow/customer', {
+        const result = await requestJson(urls.customerStore, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -524,7 +543,7 @@ document.querySelector('#auto-sort-bkm')?.addEventListener('click', async () =>
 
     try
     {
-        const result = await requestJson('/cashflow/auto-sort-bkm', {
+        const result = await requestJson(urls.autoSort, {
             method: 'POST',
         });
 
@@ -592,7 +611,7 @@ cashinBody?.addEventListener('click', (event) =>
     }
     else if (action === 'print')
     {
-        window.open(`/cashflow/${encodeURIComponent(button.dataset.cashinToken)}/print`, '_blank', 'noopener');
+        window.open(`${urls.printBase}/${encodeURIComponent(button.dataset.cashinToken)}/print`, '_blank', 'noopener');
     }
     else if (action === 'delete')
     {
