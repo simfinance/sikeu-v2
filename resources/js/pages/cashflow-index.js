@@ -531,6 +531,32 @@ document.querySelector('#auto-sort-bkm')?.addEventListener('click', async () =>
     }
 });
 
+cashinBody?.addEventListener('contextmenu', (event) =>
+{
+    const row = event.target.closest('tr[data-cashin-id]');
+
+    if (!row)
+    {
+        return;
+    }
+
+    event.preventDefault();
+
+    cashinBody.querySelectorAll('tr.is-selected').forEach((selectedRow) =>
+    {
+        selectedRow.classList.remove('is-selected');
+    });
+
+    row.classList.add('is-selected');
+
+    const menu = row.querySelector('.cashin-row-menu');
+
+    if (menu)
+    {
+        menu.open = true;
+    }
+});
+
 cashinBody?.addEventListener('click', (event) =>
 {
     const button = event.target.closest('[data-cashin-action]');
