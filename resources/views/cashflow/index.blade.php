@@ -90,25 +90,58 @@
         </section>
 
         <section class="card cashflow-panel" aria-labelledby="cashout-title">
-            <div class="card-header">
-                <h2 id="cashout-title" class="card-title">Transaksi Keluar</h2>
-                <span class="badge badge-amber">BKK</span>
+            <div class="card-header cashin-header">
+                <div class="cashin-heading">
+                    <h2 id="cashout-title" class="card-title">Transaksi Keluar</h2>
+                    <span class="badge badge-amber">BKK</span>
+                </div>
+
+                <form
+                    id="cashout-filter-form"
+                    method="GET"
+                    action="{{ route('cashflow.index') }}"
+                    data-url="{{ route('cashflow.bkk.data') }}"
+                    class="cashin-toolbar"
+                    role="search"
+                >
+                    <label class="cashin-filter">
+                        <span>Date From</span>
+                        <input id="start-cashout" name="start" type="date" value="{{ $start }}">
+                    </label>
+
+                    <label class="cashin-filter">
+                        <span>To</span>
+                        <input id="end-cashout" name="end" type="date" value="{{ $end }}">
+                    </label>
+
+                    <button type="submit" class="cashin-button cashin-button-search" id="search-cashout" aria-label="Cari BKK">
+                        <span aria-hidden="true">⌕</span>
+                        Cari
+                    </button>
+                </form>
             </div>
 
-            <div class="table-wrap">
-                <table class="data-table">
+            <div class="cashin-table-meta">
+                <span id="cashout-result-count">{{ count($cashoutRows) }} data BKK</span>
+                <span id="cashout-loading" hidden>Memuat...</span>
+            </div>
+
+            <div class="table-wrap cashin-table-wrap">
+                <table class="data-table cashin-table" id="data-cashout">
                     <thead>
                         <tr>
+                            <th class="cashin-row-number">No.</th>
                             <th>No. Invoice</th>
                             <th>Tanggal</th>
                             <th>Customer</th>
                             <th class="text-right">Nominal</th>
+                            <th class="cashin-hidden-column">Kasir</th>
+                            <th class="cashin-hidden-column">Keterangan</th>
+                            <th class="cashin-hidden-column">Status</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        <tr>
-                            <td colspan="4" class="empty-state">Belum ada data untuk ditampilkan.</td>
-                        </tr>
+                    <tbody id="cashout-table-body">
+                        @include('cashflow._cashout-rows', ['rows' => $cashoutRows])
                     </tbody>
                 </table>
             </div>
