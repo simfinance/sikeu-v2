@@ -98,6 +98,135 @@
         </section>
     </div>
 
+
+    <dialog class="cashin-dialog" id="cashin-dialog" aria-labelledby="cashin-dialog-title">
+        <form id="cashin-form" class="cashin-form">
+            <div class="cashin-dialog-header">
+                <div>
+                    <h2 id="cashin-dialog-title">Create BKM</h2>
+                    <p>Lengkapi data penerimaan dan rincian transaksi.</p>
+                </div>
+                <button type="button" class="cashin-dialog-close" data-cashin-close aria-label="Tutup">×</button>
+            </div>
+
+            <div class="cashin-dialog-body">
+                <input type="hidden" id="cashin-id" value="none">
+
+                <div class="cashin-form-grid">
+                    <label class="cashin-form-field">
+                        <span>No. Invoice</span>
+                        <input type="text" id="cashin-invoice" autocomplete="off" placeholder="Nomor dibuat otomatis saat menyimpan">
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Tanggal</span>
+                        <input type="date" id="cashin-date" value="{{ now()->format('Y-m-d') }}" required>
+                    </label>
+
+                    <label class="cashin-form-field cashin-customer-field">
+                        <span>Customer</span>
+                        <div class="cashin-customer-control">
+                            <select id="cashin-customer" required>
+                                <option value="">Pilih Customer</option>
+                            </select>
+                            <button type="button" id="cashin-add-customer" class="cashin-small-button">＋ Customer</button>
+                        </div>
+                        <div class="cashin-add-customer-row" id="cashin-add-customer-row" hidden>
+                            <input type="text" id="cashin-new-customer" placeholder="Nama customer baru">
+                            <button type="button" id="cashin-save-customer" class="cashin-small-button">Simpan</button>
+                            <button type="button" id="cashin-cancel-customer" class="cashin-small-button cashin-small-button-muted">Batal</button>
+                        </div>
+                    </label>
+
+                    <label class="cashin-form-field">
+                        <span>Nominal</span>
+                        <input type="text" id="cashin-total" value="0" readonly>
+                    </label>
+
+                    <label class="cashin-form-field cashin-description-field">
+                        <span>Keterangan</span>
+                        <textarea id="cashin-description" rows="2"></textarea>
+                    </label>
+                </div>
+
+                <div class="cashin-detail-heading">
+                    <h3>Rincian Transaksi</h3>
+                    <span>Isi maksimal 6 baris</span>
+                </div>
+
+                <div class="table-wrap cashin-detail-table-wrap">
+                    <table class="data-table cashin-detail-table">
+                        <thead>
+                            <tr>
+                                <th>No. Bukti</th>
+                                <th>Akun</th>
+                                <th>Deskripsi</th>
+                                <th class="text-right">Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            
+                                    <tr>
+                                        <td><input type="text" data-cashin-field="no_bukti_1" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="akun_1" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="deskripsi_1" autocomplete="off"></td>
+                                        <td><input type="number" min="0" step="1" value="0" data-cashin-field="nominal_1" data-cashin-amount></td>
+                                    </tr>
+                                
+                                    <tr>
+                                        <td><input type="text" data-cashin-field="no_bukti_2" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="akun_2" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="deskripsi_2" autocomplete="off"></td>
+                                        <td><input type="number" min="0" step="1" value="0" data-cashin-field="nominal_2" data-cashin-amount></td>
+                                    </tr>
+                                
+                                    <tr>
+                                        <td><input type="text" data-cashin-field="no_bukti_3" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="akun_3" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="deskripsi_3" autocomplete="off"></td>
+                                        <td><input type="number" min="0" step="1" value="0" data-cashin-field="nominal_3" data-cashin-amount></td>
+                                    </tr>
+                                
+                                    <tr>
+                                        <td><input type="text" data-cashin-field="no_bukti_4" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="akun_4" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="deskripsi_4" autocomplete="off"></td>
+                                        <td><input type="number" min="0" step="1" value="0" data-cashin-field="nominal_4" data-cashin-amount></td>
+                                    </tr>
+                                
+                                    <tr>
+                                        <td><input type="text" data-cashin-field="no_bukti_5" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="akun_5" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="deskripsi_5" autocomplete="off"></td>
+                                        <td><input type="number" min="0" step="1" value="0" data-cashin-field="nominal_5" data-cashin-amount></td>
+                                    </tr>
+                                
+                                    <tr>
+                                        <td><input type="text" data-cashin-field="no_bukti_6" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="akun_6" autocomplete="off"></td>
+                                        <td><input type="text" data-cashin-field="deskripsi_6" autocomplete="off"></td>
+                                        <td><input type="number" min="0" step="1" value="0" data-cashin-field="nominal_6" data-cashin-amount></td>
+                                    </tr>
+                                
+                            <tr>
+                                <td colspan="3" class="cashin-total-label">Total</td>
+                                <td><input type="text" id="cashin-total-footer" value="0" readonly></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="cashin-dialog-footer">
+                <span id="cashin-form-status" role="status"></span>
+                <div>
+                    <button type="button" class="cashin-button cashin-button-sort" data-cashin-close>Batal</button>
+                    <button type="submit" class="cashin-button cashin-button-create" id="cashin-save-button">Simpan Transaksi</button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
     <div class="cashflow-grid cashflow-grid-bottom">
         <section class="card cashflow-panel" aria-labelledby="cashtemp-title">
             <div class="card-header">
