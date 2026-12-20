@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Cashin;
 use App\Models\Cashout;
+use App\Models\CashoutDetail;
 use App\Models\Customer;
 use App\Models\LogCashTransaction;
 use Illuminate\Http\JsonResponse;
@@ -36,6 +37,7 @@ class CashflowController extends Controller
         return view('cashflow.index', [
             'cashinRows' => $cashinRows,
             'cashoutRows' => $cashoutRows,
+            'cashoutDivisions' => $this->cashoutDivisionOptions(),
             'start' => $start,
             'end' => $end,
             'isSuperAdmin' => $isSuperAdmin,
@@ -169,8 +171,375 @@ class CashflowController extends Controller
                 'status' => (int) $cashout->status,
                 'icon_status' => (int) $cashout->status === 1 ? 'locked' : 'open',
                 'created_by' => (int) $cashout->created_by,
+                'can_manage' => (int) $cashout->status !== 1,
             ];
         })->all();
+    }
+
+    public function cashoutDetail(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+        ]);
+
+        $cashout = Cashout::query()
+            ->where('id', $validated['id'])
+            ->where('is_deleted', 0)
+            ->firstOrFail();
+
+        $deskripsi = $cashout->deskripsi ?? [];
+
+        if (empty($deskripsi)) {
+            $details = CashoutDetail::query()
+                ->where('cashout_id', $cashout->id)
+                ->where('is_deleted', 0)
+                ->orderBy('id')
+                ->get();
+
+            $deskripsi = $details->values()->map(function (CashoutDetail $detail, int $index): array {
+                $number = $index + 1;
+
+                return [
+                    'no_bukti_'.$number => $detail->no_bukti,
+                    'akun_'.$number => $detail->akun,
+                    'deskripsi_'.$number => $detail->deskripsi,
+                    'nominal_'.$number => (float) $detail->nominal,
+                    'unit_'.$number => $detail->unit_kerja,
+                ];
+            })->all();
+        }
+
+        return response()->json([
+            'id' => $cashout->id,
+            'kode_transaksi' => $cashout->kode_transaksi,
+            'tanggal' => $cashout->tanggal?->format('Y-m-d'),
+            'customer' => $cashout->customer,
+            'nominal' => (float) $cashout->nominal,
+            'keterangan' => $cashout->keterangan,
+            'deskripsi' => $deskripsi,
+            'status' => (int) $cashout->status,
+        ]);
+    }
+
+    public function cashoutSubmit(Request $request): JsonResponse
+    {
+        $rules = [
+            'id' => ['required', 'string'],
+            'no_invoice' => ['nullable', 'string', 'max:100'],
+            'tanggal' => ['required', 'date'],
+            'customer' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string'],
+        ];
+
+        for ($index = 1; $index <= 6; $index++) {
+            $rules['no_bukti_'.$index] = ['nullable', 'string', 'max:100'];
+            $rules['akun_'.$index] = ['nullable', 'string', 'max:100'];
+            $rules['deskripsi_'.$index] = ['nullable', 'string'];
+            $rules['nominal_'.$index] = ['nullable', 'numeric', 'min:0'];
+            $rules['unit_'.$index] = ['nullable', 'integer'];
+        }
+
+        $validated = $request->validate($rules);
+        $sourceUser = $this->sourceUser();
+        $deskripsi = [];
+        $nominal = 0;
+
+        for ($index = 1; $index <= 6; $index++) {
+            $amount = (float) $request->input('nominal_'.$index, 0);
+            $unit = $request->input('unit_'.$index);
+
+            $deskripsi[] = [
+                'no_bukti_'.$index => $request->input('no_bukti_'.$index),
+                'akun_'.$index => $request->input('akun_'.$index),
+                'deskripsi_'.$index => $request->input('deskripsi_'.$index),
+                'nominal_'.$index => $amount,
+                'unit_'.$index => $unit !== null && $unit !== '' ? (int) $unit : null,
+            ];
+
+            $nominal += $amount;
+        }
+
+        try {
+            $cashout = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $deskripsi, $nominal) {
+                if ($validated['id'] === 'none') {
+                    $tanggal = $validated['tanggal'];
+                    $lastInvoice = Cashout::query()
+                        ->where('kode_unit', $sourceUser->kode_unit)
+                        ->where('is_deleted', 0)
+                        ->whereMonth('tanggal', date('m', strtotime($tanggal)))
+                        ->whereYear('tanggal', date('Y', strtotime($tanggal)))
+                        ->orderByDesc('kode_transaksi')
+                        ->value('kode_transaksi');
+
+                    $sequence = $lastInvoice
+                        ? (int) substr((string) $lastInvoice, 1, 3) + 1
+                        : 1;
+
+                    $kodeTransaksi = 'k'.sprintf('%03d', $sequence).date('my', strtotime($tanggal));
+
+                    $cashout = Cashout::query()->create([
+                        'kode_transaksi' => $kodeTransaksi,
+                        'token' => sha1($kodeTransaksi.now()->format('YmdHis')),
+                        'tanggal' => $tanggal,
+                        'customer' => $validated['customer'],
+                        'nominal' => $nominal,
+                        'keterangan' => $request->input('keterangan'),
+                        'deskripsi' => $deskripsi,
+                        'status' => 0,
+                        'kode_unit' => $sourceUser->kode_unit,
+                        'created_by' => $sourceUser->id,
+                    ]);
+                } else {
+                    $cashout = Cashout::query()
+                        ->where('id', $validated['id'])
+                        ->where('is_deleted', 0)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    abort_if((int) $cashout->status === 1, 422, 'Transaksi sudah diproses dan tidak dapat diubah.');
+
+                    $oldData = $cashout->toArray();
+
+                    $cashout->fill([
+                        'kode_transaksi' => $validated['no_invoice'] ?: $cashout->kode_transaksi,
+                        'tanggal' => $validated['tanggal'],
+                        'customer' => $validated['customer'],
+                        'nominal' => $nominal,
+                        'keterangan' => $request->input('keterangan'),
+                        'deskripsi' => $deskripsi,
+                        'status' => 0,
+                        'updated_by' => $sourceUser->id,
+                    ]);
+                    $cashout->save();
+
+                    CashoutDetail::query()
+                        ->where('cashout_id', $cashout->id)
+                        ->delete();
+
+                    LogCashTransaction::query()->create([
+                        'type' => 'cashout',
+                        'id_transaksi' => $cashout->id,
+                        'author' => $sourceUser->id,
+                        'activity' => 'Mengubah Data Transaksi. Data Old: '.json_encode($oldData).' <=> Data Ubah: '.json_encode([
+                            'kode_transaksi' => $cashout->kode_transaksi,
+                            'nominal' => $cashout->nominal,
+                            'keterangan' => $cashout->keterangan,
+                            'deskripsi' => $cashout->deskripsi,
+                        ]),
+                    ]);
+                }
+
+                foreach ($deskripsi as $detail) {
+                    $number = count(array_filter($detail, fn ($value, $key) => str_starts_with((string) $key, 'unit_') && $value !== null, ARRAY_FILTER_USE_BOTH));
+
+                    if ($number === 0) {
+                        continue;
+                    }
+
+                    $index = (int) substr(array_key_first(array_filter($detail, fn ($value, $key) => str_starts_with((string) $key, 'unit_') && $value !== null, ARRAY_FILTER_USE_BOTH)), 5);
+
+                    CashoutDetail::query()->create([
+                        'cashout_id' => $cashout->id,
+                        'unit_kerja' => $detail['unit_'.$index],
+                        'no_bukti' => $detail['no_bukti_'.$index],
+                        'akun' => $detail['akun_'.$index],
+                        'deskripsi' => $detail['deskripsi_'.$index],
+                        'nominal' => $detail['nominal_'.$index],
+                        'is_deleted' => 0,
+                    ]);
+                }
+
+                return $cashout;
+            });
+
+            return response()->json([
+                'id' => $cashout->id,
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Data BKK berhasil disimpan.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => 'Data BKK belum berhasil disimpan. Silakan periksa kembali isian Anda.',
+            ], 422);
+        }
+    }
+
+    public function cashoutDelete(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+
+        try {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser) {
+                $cashout = Cashout::query()
+                    ->where('id', $validated['id'])
+                    ->where('is_deleted', 0)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                abort_if((int) $cashout->status === 1, 422, 'Transaksi sudah diproses ke akunting.');
+
+                $invoice = $cashout->kode_transaksi;
+                $laterRows = Cashout::query()
+                    ->where('kode_unit', $cashout->kode_unit)
+                    ->where('is_deleted', 0)
+                    ->where('kode_transaksi', '>', $invoice)
+                    ->whereMonth('tanggal', $cashout->tanggal->month)
+                    ->whereYear('tanggal', $cashout->tanggal->year)
+                    ->orderBy('kode_transaksi')
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($laterRows as $row) {
+                    $sequence = max(0, (int) substr($row->kode_transaksi, 1, 3) - 1);
+                    $row->kode_transaksi = 'k'.sprintf('%03d', $sequence).$cashout->tanggal->format('my');
+                    $row->save();
+                }
+
+                $cashout->is_deleted = 1;
+                $cashout->deleted_by = $sourceUser->id;
+                $cashout->deleted_at = now();
+                $cashout->kode_transaksi = 'DEL'.now()->format('YmdHis');
+                $cashout->save();
+
+                CashoutDetail::query()
+                    ->where('cashout_id', $cashout->id)
+                    ->update(['is_deleted' => 1]);
+
+                LogCashTransaction::query()->create([
+                    'type' => 'cashout',
+                    'id_transaksi' => $cashout->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Menghapus data transaksi',
+                ]);
+            });
+
+            return response()->json([
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Data BKK berhasil dihapus.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => $exception->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function autoSortBkk(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'kode_unit' => ['nullable', 'string', 'max:100'],
+        ]);
+        $kodeUnit = $this->cashflowUnitFilter($validated['kode_unit'] ?? null);
+
+        try {
+            DB::connection('db_200')->transaction(function () use ($kodeUnit) {
+                $rows = Cashout::query()
+                    ->where('is_deleted', 0)
+                    ->whereMonth('tanggal', now()->month)
+                    ->whereYear('tanggal', now()->year)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
+                    ->orderBy('kode_unit')
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->groupBy('kode_unit');
+
+                foreach ($rows as $unitRows) {
+                    foreach ($unitRows as $cashout) {
+                        $cashout->kode_transaksi = '000000000';
+                        $cashout->save();
+                    }
+
+                    foreach ($unitRows->values() as $index => $cashout) {
+                        $cashout->kode_transaksi = 'k'.sprintf('%03d', $index + 1).now()->format('my');
+                        $cashout->save();
+                    }
+                }
+            });
+
+            return response()->json([
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Nomor BKK berhasil diurutkan kembali.',
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => 'Nomor BKK belum dapat diurutkan. Silakan coba kembali.',
+            ], 422);
+        }
+    }
+
+    public function cashoutPrint(string $token): View
+    {
+        $cashout = Cashout::query()
+            ->where('token', $token)
+            ->where('is_deleted', 0)
+            ->firstOrFail();
+
+        $cashier = DB::connection('db_200')
+            ->table('users')
+            ->where('id', $cashout->created_by)
+            ->value('nama');
+
+        return view('cashflow.print-cashout', [
+            'data' => $cashout,
+            'cashier' => $cashier ?? '-',
+            'terbilang' => $this->terbilang((int) $cashout->nominal).' Rupiah',
+            'tanggalCetak' => $this->formatTanggalIndonesia($cashout->tanggal),
+        ]);
+    }
+
+    private function cashoutDivisionOptions(): array
+    {
+        $divisions = DB::connection('db_200')
+            ->table('unit_rab')
+            ->whereNull('parent_id')
+            ->orderBy('kode_bidang')
+            ->get();
+
+        $options = [];
+
+        foreach ($divisions as $division) {
+            $options[] = [
+                'id' => $division->id,
+                'label' => trim($division->kode_bidang.'. '.$division->nama_bidang),
+            ];
+
+            $subdivisions = DB::connection('db_200')
+                ->table('unit_rab')
+                ->where('parent_id', $division->id)
+                ->orderBy('kode_bidang')
+                ->get();
+
+            foreach ($subdivisions as $subdivision) {
+                $options[] = [
+                    'id' => $subdivision->id,
+                    'label' => '— '.$subdivision->kode_bidang.'. '.$subdivision->nama_bidang,
+                ];
+            }
+        }
+
+        return $options;
     }
 
     public function customerData(): JsonResponse
