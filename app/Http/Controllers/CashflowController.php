@@ -32,7 +32,9 @@ class CashflowController extends Controller
 
         $rows = Cashin::query()
             ->where('is_deleted', 0)
-            ->where('kode_unit', $sourceUser->kode_unit)
+            ->when(! auth()->user()->isSuperAdmin(), function ($query) use ($sourceUser) {
+                $query->where('kode_unit', $sourceUser->kode_unit);
+            })
             ->whereBetween('tanggal', [$validated['start'], $validated['end']])
             ->when(($validated['user'] ?? 'all') !== 'all', function ($query) use ($validated) {
                 $query->where('created_by', $validated['user']);
