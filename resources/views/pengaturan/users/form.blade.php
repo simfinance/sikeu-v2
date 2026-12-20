@@ -50,7 +50,8 @@
                         <div class="relative">
                             <label for="employee-search" class="label">Cari pegawai dari DB_200</label>
                             <input id="employee-search" type="search" class="input mt-1.5"
-                                   autocomplete="off" placeholder="Ketik nama, username, email, atau nomor HP..."
+                                   value="{{ old('name') }}" autocomplete="off"
+                                   placeholder="Ketik nama, username, email, atau nomor HP..."
                                    aria-controls="employee-results" aria-autocomplete="list">
                             <input id="source_user_id" name="source_user_id" type="hidden"
                                    value="{{ old('source_user_id') }}">
