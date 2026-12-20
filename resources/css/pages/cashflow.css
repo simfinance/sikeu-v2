@@ -1,3 +1,5 @@
+@reference '../app.css';
+
 @layer components {
     .cashflow-grid {
         @apply grid min-w-0 gap-3;
