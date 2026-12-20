@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CashflowController;
 use App\Http\Controllers\TokenController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Auth\LoginController;
@@ -84,8 +85,8 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
     Route::delete('profil/sesi', [ProfileController::class, 'endSessions'])->name('profile.sessions.destroy');
 
     // Transaksi Masuk (BKM)
-    Route::get('cashflow/data', [\\App\\Http\\Controllers\\CashflowController::class, 'cashinData'])->name('cashflow.data');
-    Route::post('cashflow/auto-sort-bkm', [\\App\\Http\\Controllers\\CashflowController::class, 'autoSortBkm'])->name('cashflow.auto-sort-bkm');
+    Route::get('cashflow/data', [CashflowController::class, 'cashinData'])->name('cashflow.data');
+    Route::post('cashflow/auto-sort-bkm', [CashflowController::class, 'autoSortBkm'])->name('cashflow.auto-sort-bkm');
 
     // Management Token
     Route::resource('pengaturan/token-access', TokenController::class)->only(['store'])->names('tokens');
