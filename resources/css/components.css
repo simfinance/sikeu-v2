@@ -249,8 +249,12 @@
         @apply min-w-0 flex-1;
     }
 
+    .toast-title {
+        @apply text-sm font-semibold text-slate-950;
+    }
+
     .toast-message {
-        @apply font-medium text-slate-900;
+        @apply mt-0.5 font-medium text-slate-900;
     }
 
     .toast-hint {
