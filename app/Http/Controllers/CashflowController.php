@@ -187,21 +187,24 @@ class CashflowController extends Controller
         $cashout = Cashout::query()
             ->where('id', $validated['id'])
             ->where('is_deleted', 0)
-            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
                 $query->where('kode_unit', $kodeUnit);
             })
             ->firstOrFail();
 
         $deskripsi = $cashout->deskripsi ?? [];
 
-        if (empty($deskripsi)) {
+        if (empty($deskripsi))
+        {
             $details = CashoutDetail::query()
                 ->where('cashout_id', $cashout->id)
                 ->where('is_deleted', 0)
                 ->orderBy('id')
                 ->get();
 
-            $deskripsi = $details->values()->map(function (CashoutDetail $detail, int $index): array {
+            $deskripsi = $details->values()->map(function (CashoutDetail $detail, int $index): array
+            {
                 $number = $index + 1;
 
                 return [
@@ -236,7 +239,8 @@ class CashflowController extends Controller
             'keterangan' => ['nullable', 'string'],
         ];
 
-        for ($index = 1; $index <= 6; $index++) {
+        for ($index = 1; $index <= 6; $index++)
+        {
             $rules['no_bukti_'.$index] = ['nullable', 'string', 'max:100'];
             $rules['akun_'.$index] = ['nullable', 'string', 'max:100'];
             $rules['deskripsi_'.$index] = ['nullable', 'string'];
@@ -250,7 +254,8 @@ class CashflowController extends Controller
         $deskripsi = [];
         $nominal = 0;
 
-        for ($index = 1; $index <= 6; $index++) {
+        for ($index = 1; $index <= 6; $index++)
+        {
             $amount = (float) $request->input('nominal_'.$index, 0);
             $unit = $request->input('unit_'.$index);
 
@@ -265,9 +270,12 @@ class CashflowController extends Controller
             $nominal += $amount;
         }
 
-        try {
-            $cashout = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $kodeUnit, $deskripsi, $nominal) {
-                if ($validated['id'] === 'none') {
+        try
+        {
+            $cashout = DB::connection('db_200')->transaction(function () use ($validated, $request, $sourceUser, $kodeUnit, $deskripsi, $nominal)
+            {
+                if ($validated['id'] === 'none')
+                {
                     $tanggal = $validated['tanggal'];
                     $lastInvoice = Cashout::query()
                         ->where('kode_unit', $sourceUser->kode_unit)
@@ -295,11 +303,13 @@ class CashflowController extends Controller
                         'kode_unit' => $sourceUser->kode_unit,
                         'created_by' => $sourceUser->id,
                     ]);
-                } else {
+                } else
+                {
                     $cashout = Cashout::query()
                         ->where('id', $validated['id'])
                         ->where('is_deleted', 0)
-                        ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                        ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                        {
                             $query->where('kode_unit', $kodeUnit);
                         })
                         ->lockForUpdate()
@@ -338,10 +348,12 @@ class CashflowController extends Controller
                     ]);
                 }
 
-                for ($index = 1; $index <= 6; $index++) {
+                for ($index = 1; $index <= 6; $index++)
+                {
                     $unit = $request->input('unit_'.$index);
 
-                    if ($unit === null || $unit === '') {
+                    if ($unit === null || $unit === '')
+                    {
                         continue;
                     }
 
@@ -365,7 +377,8 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Data BKK berhasil disimpan.',
             ]);
-        } catch (Throwable $exception) {
+        } catch (Throwable $exception)
+        {
             report($exception);
 
             return response()->json([
@@ -385,12 +398,15 @@ class CashflowController extends Controller
         $sourceUser = $this->sourceUser();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
-        try {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit) {
+        try
+        {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            {
                 $cashout = Cashout::query()
                     ->where('id', $validated['id'])
                     ->where('is_deleted', 0)
-                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
                         $query->where('kode_unit', $kodeUnit);
                     })
                     ->lockForUpdate()
@@ -409,7 +425,8 @@ class CashflowController extends Controller
                     ->lockForUpdate()
                     ->get();
 
-                foreach ($laterRows as $row) {
+                foreach ($laterRows as $row)
+                {
                     $sequence = max(0, (int) substr($row->kode_transaksi, 1, 3) - 1);
                     $row->kode_transaksi = 'k'.sprintf('%03d', $sequence).$cashout->tanggal->format('my');
                     $row->save();
@@ -438,7 +455,8 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Data BKK berhasil dihapus.',
             ]);
-        } catch (Throwable $exception) {
+        } catch (Throwable $exception)
+        {
             report($exception);
 
             return response()->json([
@@ -456,13 +474,16 @@ class CashflowController extends Controller
         ]);
         $kodeUnit = $this->cashflowUnitFilter($validated['kode_unit'] ?? null);
 
-        try {
-            DB::connection('db_200')->transaction(function () use ($kodeUnit) {
+        try
+        {
+            DB::connection('db_200')->transaction(function () use ($kodeUnit)
+            {
                 $rows = Cashout::query()
                     ->where('is_deleted', 0)
                     ->whereMonth('tanggal', now()->month)
                     ->whereYear('tanggal', now()->year)
-                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
                         $query->where('kode_unit', $kodeUnit);
                     })
                     ->orderBy('kode_unit')
@@ -471,13 +492,16 @@ class CashflowController extends Controller
                     ->get()
                     ->groupBy('kode_unit');
 
-                foreach ($rows as $unitRows) {
-                    foreach ($unitRows as $cashout) {
+                foreach ($rows as $unitRows)
+                {
+                    foreach ($unitRows as $cashout)
+                    {
                         $cashout->kode_transaksi = '000000000';
                         $cashout->save();
                     }
 
-                    foreach ($unitRows->values() as $index => $cashout) {
+                    foreach ($unitRows->values() as $index => $cashout)
+                    {
                         $cashout->kode_transaksi = 'k'.sprintf('%03d', $index + 1).now()->format('my');
                         $cashout->save();
                     }
@@ -489,7 +513,8 @@ class CashflowController extends Controller
                 'title' => 'Proses Sukses',
                 'message' => 'Nomor BKK berhasil diurutkan kembali.',
             ]);
-        } catch (Throwable $exception) {
+        } catch (Throwable $exception)
+        {
             report($exception);
 
             return response()->json([
@@ -507,14 +532,16 @@ class CashflowController extends Controller
             ->where('is_deleted', 0)
             ->firstOrFail();
 
-        if (empty($cashout->deskripsi)) {
+        if (empty($cashout->deskripsi))
+        {
             $details = CashoutDetail::query()
                 ->where('cashout_id', $cashout->id)
                 ->where('is_deleted', 0)
                 ->orderBy('id')
                 ->get();
 
-            $cashout->deskripsi = $details->values()->map(function (CashoutDetail $detail, int $index): array {
+            $cashout->deskripsi = $details->values()->map(function (CashoutDetail $detail, int $index): array
+            {
                 $number = $index + 1;
 
                 return [
@@ -550,7 +577,8 @@ class CashflowController extends Controller
 
         $options = [];
 
-        foreach ($divisions as $division) {
+        foreach ($divisions as $division)
+        {
             $options[] = [
                 'id' => $division->id,
                 'label' => trim($division->kode_bidang.'. '.$division->nama_bidang),
@@ -562,7 +590,8 @@ class CashflowController extends Controller
                 ->orderBy('kode_bidang')
                 ->get();
 
-            foreach ($subdivisions as $subdivision) {
+            foreach ($subdivisions as $subdivision)
+            {
                 $options[] = [
                     'id' => $subdivision->id,
                     'label' => '— '.$subdivision->kode_bidang.'. '.$subdivision->nama_bidang,
