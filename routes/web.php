@@ -92,6 +92,14 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
     Route::post('cashflow/bkk/delete', [CashflowController::class, 'cashoutDelete'])->name('cashflow.bkk.delete');
     Route::post('cashflow/bkk/auto-sort', [CashflowController::class, 'autoSortBkk'])->name('cashflow.bkk.auto-sort');
     Route::get('cashflow/bkk/{token}/print', [CashflowController::class, 'cashoutPrint'])->name('cashflow.bkk.print');
+    Route::post('cashflow/kas-sementara/data', [CashflowController::class, 'cashtempData'])->name('cashflow.cashtemp.data');
+    Route::post('cashflow/kas-sementara/customers', [CashflowController::class, 'cashtempCustomerData'])->name('cashflow.cashtemp.customers');
+    Route::post('cashflow/kas-sementara/check', [CashflowController::class, 'cashtempCheck'])->name('cashflow.cashtemp.check');
+    Route::post('cashflow/kas-sementara/submit', [CashflowController::class, 'cashtempSubmit'])->name('cashflow.cashtemp.submit');
+    Route::post('cashflow/kas-sementara/detail', [CashflowController::class, 'cashtempDetail'])->name('cashflow.cashtemp.detail');
+    Route::post('cashflow/kas-sementara/delete', [CashflowController::class, 'cashtempDelete'])->name('cashflow.cashtemp.delete');
+    Route::post('cashflow/kas-sementara/accept', [CashflowController::class, 'cashtempAccept'])->name('cashflow.cashtemp.accept');
+    Route::get('cashflow/kas-sementara/{token}/print', [CashflowController::class, 'cashtempPrint'])->name('cashflow.cashtemp.print');
     Route::post('cashflow/customer/data', [CashflowController::class, 'customerData'])->name('cashflow.customer.data');
     Route::post('cashflow/customer', [CashflowController::class, 'customerSubmit'])->name('cashflow.customer.store');
     Route::post('cashflow/submit', [CashflowController::class, 'cashinSubmit'])->name('cashflow.submit');
