@@ -507,6 +507,26 @@ class CashflowController extends Controller
             ->where('is_deleted', 0)
             ->firstOrFail();
 
+        if (empty($cashout->deskripsi)) {
+            $details = CashoutDetail::query()
+                ->where('cashout_id', $cashout->id)
+                ->where('is_deleted', 0)
+                ->orderBy('id')
+                ->get();
+
+            $cashout->deskripsi = $details->values()->map(function (CashoutDetail $detail, int $index): array {
+                $number = $index + 1;
+
+                return [
+                    'no_bukti_'.$number => $detail->no_bukti,
+                    'akun_'.$number => $detail->akun,
+                    'deskripsi_'.$number => $detail->deskripsi,
+                    'nominal_'.$number => (float) $detail->nominal,
+                    'unit_'.$number => $detail->unit_kerja,
+                ];
+            })->all();
+        }
+
         $cashier = DB::connection('db_200')
             ->table('users')
             ->where('id', $cashout->created_by)
