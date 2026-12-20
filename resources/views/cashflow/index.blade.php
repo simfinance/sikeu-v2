@@ -485,7 +485,7 @@
             @if ($isSuperAdmin)
                 <div class="cashflow-unit-filter">
                     <label class="cashin-filter" for="cashflow-kode-unit">
-                        <span>Filter Kode Unit</span>
+                        <span>Unit Transaksi / Filter</span>
                         <select id="cashflow-kode-unit" class="cashin-select">
                             <option value="">Semua Unit</option>
                             @foreach ($unitOptions as $unit)
@@ -493,6 +493,7 @@
                             @endforeach
                         </select>
                     </label>
+                    <p class="text-xs text-slate-500">Untuk membuat transaksi baru, pilih unit terlebih dahulu.</p>
                 </div>
             @endif
         </div>
