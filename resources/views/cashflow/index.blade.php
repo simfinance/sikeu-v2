@@ -9,13 +9,13 @@
 
     <div
         id="cashflow-endpoints"
-        data-cashin-data="{{ route('cashflow.index.data') }}"
-        data-customer-data="{{ route('cashflow.index.customer.data') }}"
-        data-customer-store="{{ route('cashflow.index.customer.store') }}"
-        data-cashin-submit="{{ route('cashflow.index.submit') }}"
-        data-cashin-detail="{{ route('cashflow.index.detail') }}"
-        data-cashin-delete="{{ route('cashflow.index.delete') }}"
-        data-auto-sort="{{ route('cashflow.index.auto-sort-bkm') }}"
+        data-cashin-data="{{ route('cashflow.data') }}"
+        data-customer-data="{{ route('cashflow.customer.data') }}"
+        data-customer-store="{{ route('cashflow.customer.store') }}"
+        data-cashin-submit="{{ route('cashflow.submit') }}"
+        data-cashin-detail="{{ route('cashflow.detail') }}"
+        data-cashin-delete="{{ route('cashflow.delete') }}"
+        data-auto-sort="{{ route('cashflow.auto-sort-bkm') }}"
         data-print-base="{{ url('/cashflow') }}"
         hidden
     ></div>
