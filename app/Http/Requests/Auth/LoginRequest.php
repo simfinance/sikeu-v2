@@ -29,6 +29,14 @@ class LoginRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return [
+            'username.required' => 'Silakan masukkan username Anda.',
+            'password.required' => 'Silakan masukkan kata sandi Anda.',
+        ];
+    }
+
     public function authenticate(): void
     {
         $this->ensureIsNotRateLimited();
@@ -45,12 +53,12 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Layanan autentikasi DB_200 sedang tidak dapat dihubungi. Silakan coba kembali atau hubungi administrator.'
+                'Maaf, saat ini kami belum dapat memproses permintaan masuk Anda. Silakan coba beberapa saat lagi.'
             );
         }
 
         if (! $sourceUser || ! is_string($sourceUser->password) || $sourceUser->password === '') {
-            $this->rejectLogin('Username atau password yang dimasukkan tidak sesuai dengan data DB_200.');
+            $this->rejectLogin('Username atau kata sandi yang Anda masukkan tidak sesuai. Periksa kembali lalu coba lagi.');
         }
 
         try {
@@ -59,12 +67,12 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Password pada DB_200 tidak dapat diverifikasi. Hubungi administrator untuk pemeriksaan konfigurasi autentikasi.'
+                'Maaf, terjadi kendala saat memeriksa data masuk Anda. Silakan hubungi administrator.'
             );
         }
 
         if (! $passwordIsValid) {
-            $this->rejectLogin('Username atau password yang dimasukkan tidak sesuai dengan data DB_200.');
+            $this->rejectLogin('Username atau kata sandi yang Anda masukkan tidak sesuai. Periksa kembali lalu coba lagi.');
         }
 
         try {
@@ -75,19 +83,19 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Data akun pada DB_154 sedang tidak dapat diperiksa. Silakan coba kembali atau hubungi administrator.'
+                'Maaf, saat ini kami belum dapat memeriksa hak akses akun Anda. Silakan coba beberapa saat lagi.'
             );
         }
 
         if (! $localUser) {
             $this->rejectLogin(
-                'Username dan password DB_200 valid, tetapi akun tersebut belum terdaftar di DB_154. Hubungi administrator.'
+                'Username dan kata sandi Anda benar, tetapi akun Anda belum mendapatkan akses ke aplikasi. Silakan hubungi administrator.'
             );
         }
 
         if (! $localUser->is_active) {
             $this->rejectLogin(
-                'Akun ditemukan di DB_154, tetapi sedang dinonaktifkan. Hubungi administrator untuk mengaktifkannya.',
+                'Akun Anda sedang tidak aktif. Silakan hubungi administrator untuk mendapatkan bantuan.',
                 $localUser
             );
         }
@@ -121,7 +129,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'username' => "Terlalu banyak percobaan login. Coba lagi dalam {$seconds} detik.",
+            'username' => "Terlalu banyak percobaan masuk. Silakan tunggu {$seconds} detik sebelum mencoba kembali.",
         ]);
     }
 
