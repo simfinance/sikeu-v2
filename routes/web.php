@@ -86,7 +86,13 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
 
     // Transaksi Masuk (BKM)
     Route::get('cashflow/data', [CashflowController::class, 'cashinData'])->name('cashflow.data');
+    Route::get('cashflow/customer/data', [CashflowController::class, 'customerData'])->name('cashflow.customer.data');
+    Route::post('cashflow/customer', [CashflowController::class, 'customerSubmit'])->name('cashflow.customer.store');
+    Route::post('cashflow/submit', [CashflowController::class, 'cashinSubmit'])->name('cashflow.submit');
+    Route::post('cashflow/detail', [CashflowController::class, 'cashinDetail'])->name('cashflow.detail');
+    Route::post('cashflow/delete', [CashflowController::class, 'cashinDelete'])->name('cashflow.delete');
     Route::post('cashflow/auto-sort-bkm', [CashflowController::class, 'autoSortBkm'])->name('cashflow.auto-sort-bkm');
+    Route::get('cashflow/{token}/print', [CashflowController::class, 'cashinPrint'])->name('cashflow.print');
 
     // Management Token
     Route::resource('pengaturan/token-access', TokenController::class)->only(['store'])->names('tokens');
