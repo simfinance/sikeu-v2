@@ -6,6 +6,7 @@ use App\Models\Role;
 use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -34,11 +35,29 @@ class UserRequest extends FormRequest
         $clean = static fn (mixed $value): mixed => is_string($value) ? trim($value) : $value;
         $lower = static fn (mixed $value): mixed => is_string($value) ? Str::lower(trim($value)) : $value;
 
-        $this->merge([
+        $identity = [
             'name'     => $clean($this->input('name')),
             'username' => $lower($this->input('username')),
             'email'    => $lower($this->input('email')),
-        ]);
+        ];
+
+        if ($this->target() === null && $this->filled('source_user_id')) {
+            $employee = DB::connection('db_200')
+                ->table('users')
+                ->where('id', $this->input('source_user_id'))
+                ->first(['nama', 'user', 'email', 'hp']);
+
+            if ($employee !== null) {
+                $identity = [
+                    'name'     => $clean($employee->nama),
+                    'username' => $lower($employee->user),
+                    'email'    => $lower($employee->email),
+                    'phone'    => $clean($employee->hp),
+                ];
+            }
+        }
+
+        $this->merge($identity);
     }
 
     /** @return array<string, mixed> */
@@ -47,6 +66,24 @@ class UserRequest extends FormRequest
         $target = $this->target();
 
         $rules = [
+            'source_user_id' => [
+                $target ? 'nullable' : 'required',
+                'integer',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if ($this->target() !== null || ! is_numeric($value)) {
+                        return;
+                    }
+
+                    $exists = DB::connection('db_200')
+                        ->table('users')
+                        ->where('id', $value)
+                        ->exists();
+
+                    if (! $exists) {
+                        $fail('Pegawai yang dipilih tidak ditemukan di DB_200.');
+                    }
+                },
+            ],
             'name'     => ['required', 'string', 'max:100'],
             // Unik termasuk user terhapus: kolom di database unik tanpa memandang soft delete
             'username' => [
@@ -58,6 +95,7 @@ class UserRequest extends FormRequest
                 'required', 'string', 'email', 'max:150',
                 Rule::unique('users', 'email')->ignore($target?->getKey()),
             ],
+            'phone'    => ['nullable', 'string', 'max:30'],
             'password' => [
                 $target ? 'nullable' : 'required',
                 'string',
@@ -120,6 +158,8 @@ class UserRequest extends FormRequest
             'name'                  => 'nama',
             'username'              => 'username',
             'email'                 => 'email',
+            'phone'                 => 'nomor HP',
+            'source_user_id'        => 'pegawai',
             'password'              => 'password',
             'password_confirmation' => 'konfirmasi password',
             'role_id'               => 'role',
@@ -135,6 +175,7 @@ class UserRequest extends FormRequest
             'username.unique' => 'Username sudah dipakai, termasuk oleh user yang sudah dihapus. Gunakan username lain.',
             'email.unique'    => 'Email sudah dipakai, termasuk oleh user yang sudah dihapus. Gunakan email lain.',
             'role_id.exists'  => 'Role yang dipilih tidak tersedia.',
+            'source_user_id.required' => 'Pilih pegawai dari daftar DB_200.',
         ];
     }
 
@@ -151,6 +192,10 @@ class UserRequest extends FormRequest
             'username' => (string) $this->validated('username'),
             'email'    => (string) $this->validated('email'),
         ];
+
+        if ($this->filled('source_user_id')) {
+            $data['phone'] = $this->validated('phone');
+        }
 
         if ($this->filled('password')) {
             $data['password'] = (string) $this->validated('password'); // di-hash oleh cast 'hashed'
