@@ -304,6 +304,11 @@ class CashflowController extends Controller
                     ->lockForUpdate()
                     ->get();
 
+                foreach ($rows as $cashin) {
+                    $cashin->kode_transaksi = '000000000';
+                    $cashin->save();
+                }
+
                 foreach ($rows as $index => $cashin) {
                     $cashin->kode_transaksi = 'm'.sprintf('%02d', $index + 1).now()->format('my');
                     $cashin->save();
@@ -341,7 +346,60 @@ class CashflowController extends Controller
         return view('cashflow.print-cashin', [
             'data' => $cashin,
             'cashier' => $cashier ?? '-',
+            'terbilang' => $this->terbilang((int) $cashin->nominal).' Rupiah',
         ]);
+    }
+
+    private function terbilang(int $number): string
+    {
+        $words = [
+            '',
+            'Satu',
+            'Dua',
+            'Tiga',
+            'Empat',
+            'Lima',
+            'Enam',
+            'Tujuh',
+            'Delapan',
+            'Sembilan',
+            'Sepuluh',
+            'Sebelas',
+        ];
+
+        if ($number < 12) {
+            return $words[$number];
+        }
+
+        if ($number < 20) {
+            return $this->terbilang($number - 10).' Belas';
+        }
+
+        if ($number < 100) {
+            return $this->terbilang(intdiv($number, 10)).' Puluh '.$this->terbilang($number % 10);
+        }
+
+        if ($number < 200) {
+            return 'Seratus '.$this->terbilang($number - 100);
+        }
+
+        if ($number < 1000) {
+            return $this->terbilang(intdiv($number, 100)).' Ratus '.$this->terbilang($number % 100);
+        }
+
+        if ($number < 2000) {
+            return 'Seribu '.$this->terbilang($number - 1000);
+        }
+
+        if ($number < 1000000) {
+            return $this->terbilang(intdiv($number, 1000)).' Ribu '.$this->terbilang($number % 1000);
+        }
+
+        if ($number < 1000000000) {
+            return $this->terbilang(intdiv($number, 1000000)).' Juta '.$this->terbilang($number % 1000000);
+        }
+
+        return $this->terbilang(intdiv($number, 1000000000)).' Miliar '.$this->terbilang($number % 1000000000);
     }
 
     private function sourceUser(): object
