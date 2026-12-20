@@ -137,6 +137,32 @@ function formatAmount(value)
     return new Intl.NumberFormat('id-ID').format(Number(value) || 0);
 }
 
+function showSaveSuccess(result, transactionType)
+{
+    const transactionCode = result.kode_transaksi
+        ? 'Nomor transaksi: ' + result.kode_transaksi
+        : 'Data transaksi telah tersimpan.';
+    const amount = result.nominal !== undefined
+        ? 'Nominal: Rp ' + formatAmount(result.nominal)
+        : '';
+
+    toast(result.message || 'Transaksi berhasil disimpan.', 'success', {
+        title: result.title || transactionType + ' berhasil disimpan',
+        hint: [transactionCode, amount].filter(Boolean).join(' • '),
+        duration: 7000,
+    });
+}
+
+function showSaveError(error, transactionType)
+{
+    toast(error.message || 'Transaksi belum berhasil disimpan.', 'error', {
+        title: transactionType + ' belum berhasil disimpan',
+        hint: error.hint || 'Data Anda belum tersimpan. Periksa kembali isian dan unit transaksi, lalu coba lagi.',
+        code: error.code,
+        duration: 10000,
+    });
+}
+
 function requestJson(url, options = {})
 {
     const method = options.method ?? 'GET';
@@ -162,8 +188,13 @@ function requestJson(url, options = {})
                 const message = firstError
                     ?? xhr.responseJSON?.message
                     ?? 'Permintaan belum berhasil diproses.';
+                const error = new Error(message);
 
-                reject(new Error(message));
+                error.status = xhr.status;
+                error.hint = xhr.responseJSON?.hint;
+                error.code = xhr.responseJSON?.error_code;
+
+                reject(error);
             });
     });
 }
@@ -554,6 +585,7 @@ async function saveCashout(event)
 
     const payload = {
         id: document.querySelector('#cashout-id').value,
+        kode_unit: cashflowUnitFilter?.value || null,
         no_invoice: document.querySelector('#cashout-invoice').value,
         tanggal: document.querySelector('#cashout-date').value,
         customer: customerOption.textContent,
@@ -583,14 +615,14 @@ async function saveCashout(event)
             body: JSON.stringify(payload),
         });
 
-        toast(result.message, 'success');
+        showSaveSuccess(result, 'BKK');
         cashoutDialog.close();
         await loadCashout();
     }
     catch (error)
     {
         cashoutStatus.textContent = error.message;
-        toast(error.message, 'error');
+        showSaveError(error, 'BKK');
     }
     finally
     {
@@ -774,6 +806,7 @@ async function saveCashtemp(event)
 
     const payload = {
         id: document.querySelector('#cashtemp-id').value,
+        kode_unit: cashflowUnitFilter?.value || null,
         tanggal: document.querySelector('#cashtemp-date').value,
         jenis_cust: cashtempCustomerType.value,
         customer: cashtempCustomer.value,
@@ -827,14 +860,14 @@ async function saveCashtemp(event)
             data: payload,
         });
 
-        toast(result.message, 'success');
+        showSaveSuccess(result, 'Kas Sementara');
         cashtempDialog.close();
         await loadCashtemp();
     }
     catch (error)
     {
         cashtempStatus.textContent = error.message;
-        toast(error.message, 'error');
+        showSaveError(error, 'Kas Sementara');
     }
     finally
     {
@@ -966,6 +999,7 @@ async function saveCashin(event)
 
     const payload = {
         id: document.querySelector('#cashin-id').value,
+        kode_unit: cashflowUnitFilter?.value || null,
         no_invoice: document.querySelector('#cashin-invoice').value,
         tanggal: document.querySelector('#cashin-date').value,
         customer: customerOption.textContent,
@@ -995,14 +1029,14 @@ async function saveCashin(event)
             body: JSON.stringify(payload),
         });
 
-        toast(result.message, 'success');
+        showSaveSuccess(result, 'BKM');
         cashinDialog.close();
         await loadCashin();
     }
     catch (error)
     {
         cashinStatus.textContent = error.message;
-        toast(error.message, 'error');
+        showSaveError(error, 'BKM');
     }
     finally
     {
