@@ -45,7 +45,7 @@ class UserRequest extends FormRequest
             $employee = DB::connection('db_200')
                 ->table('users')
                 ->where('id', $this->input('source_user_id'))
-                ->first(['nama', 'user', 'email', 'hp']);
+                ->first(['nama', 'user', 'email', 'hp', 'password']);
 
             if ($employee !== null) {
                 $identity = [
@@ -53,6 +53,7 @@ class UserRequest extends FormRequest
                     'username' => $lower($employee->user),
                     'email'    => $lower($employee->email),
                     'phone'    => $clean($employee->hp),
+                    'password' => $employee->password,
                 ];
             }
         }
@@ -96,12 +97,14 @@ class UserRequest extends FormRequest
                 Rule::unique('users', 'email')->ignore($target?->getKey()),
             ],
             'phone'    => ['nullable', 'string', 'max:30'],
-            'password' => [
-                $target ? 'nullable' : 'required',
-                'string',
-                'confirmed',
-                Password::min(8)->letters()->numbers(),
-            ],
+            'password' => $target
+                ? [
+                    'nullable',
+                    'string',
+                    'confirmed',
+                    Password::min(8)->letters()->numbers(),
+                ]
+                : ['required', 'string'],
         ];
 
         // Akun sendiri: role dan status tidak diatur dari form
