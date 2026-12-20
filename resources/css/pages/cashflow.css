@@ -125,6 +125,10 @@
         @apply min-w-[760px];
     }
 
+    .cashtemp-table {
+        @apply min-w-[1000px];
+    }
+
     .cashin-table th,
     .cashin-table td {
         @apply whitespace-nowrap;
