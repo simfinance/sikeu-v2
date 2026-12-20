@@ -184,3 +184,151 @@
         @apply w-full;
     }
 }
+
+
+@layer components {
+    .cashin-dialog {
+        @apply w-[min(1100px,96vw)] max-h-[92vh] overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 text-slate-800 shadow-2xl backdrop:bg-slate-950/50;
+    }
+
+    .cashin-dialog::backdrop {
+        @apply bg-slate-950/50;
+    }
+
+    .cashin-form {
+        @apply flex max-h-[92vh] flex-col;
+    }
+
+    .cashin-dialog-header {
+        @apply flex items-start justify-between border-b border-slate-200 px-5 py-4;
+    }
+
+    .cashin-dialog-header h2 {
+        @apply text-lg font-bold text-slate-900;
+    }
+
+    .cashin-dialog-header p {
+        @apply mt-1 text-xs text-slate-500;
+    }
+
+    .cashin-dialog-close {
+        @apply rounded-lg px-2 text-2xl leading-none text-slate-400 hover:bg-slate-100 hover:text-slate-700;
+    }
+
+    .cashin-dialog-body {
+        @apply overflow-y-auto px-5 py-4;
+    }
+
+    .cashin-form-grid {
+        @apply grid grid-cols-2 gap-3;
+    }
+
+    .cashin-form-field {
+        @apply flex min-w-0 flex-col gap-1 text-xs font-semibold text-slate-600;
+    }
+
+    .cashin-form-field input,
+    .cashin-form-field select,
+    .cashin-form-field textarea {
+        @apply min-h-10 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-normal text-slate-800 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50;
+    }
+
+    .cashin-description-field {
+        @apply col-span-2;
+    }
+
+    .cashin-customer-control {
+        @apply flex gap-2;
+    }
+
+    .cashin-customer-control select {
+        @apply min-w-0 flex-1;
+    }
+
+    .cashin-small-button {
+        @apply shrink-0 rounded-lg border border-brand-200 bg-brand-50 px-3 text-xs font-semibold text-brand-700 hover:bg-brand-100;
+    }
+
+    .cashin-small-button-muted {
+        @apply border-slate-200 bg-white text-slate-600 hover:bg-slate-50;
+    }
+
+    .cashin-add-customer-row {
+        @apply mt-2 flex gap-2;
+    }
+
+    .cashin-add-customer-row[hidden] {
+        @apply hidden;
+    }
+
+    .cashin-add-customer-row input {
+        @apply min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500;
+    }
+
+    .cashin-detail-heading {
+        @apply mt-5 mb-2 flex items-center justify-between;
+    }
+
+    .cashin-detail-heading h3 {
+        @apply text-sm font-bold text-slate-800;
+    }
+
+    .cashin-detail-heading span {
+        @apply text-xs text-slate-500;
+    }
+
+    .cashin-detail-table-wrap {
+        @apply overflow-x-auto;
+    }
+
+    .cashin-detail-table {
+        @apply min-w-[680px];
+    }
+
+    .cashin-detail-table input {
+        @apply w-full min-w-0 rounded-md border border-slate-200 px-2 py-2 text-xs outline-none focus:border-brand-500 disabled:bg-slate-50;
+    }
+
+    .cashin-detail-table th:last-child,
+    .cashin-detail-table td:last-child {
+        @apply w-32;
+    }
+
+    .cashin-total-label {
+        @apply text-center font-bold;
+    }
+
+    .cashin-dialog-footer {
+        @apply flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3;
+    }
+
+    .cashin-dialog-footer > div {
+        @apply flex gap-2;
+    }
+
+    .cashin-dialog-footer #cashin-form-status {
+        @apply text-xs text-rose-600;
+    }
+}
+
+@media (max-width: 639px) {
+    .cashin-dialog {
+        @apply w-[96vw];
+    }
+
+    .cashin-form-grid {
+        @apply grid-cols-1;
+    }
+
+    .cashin-description-field {
+        @apply col-span-1;
+    }
+
+    .cashin-dialog-footer {
+        @apply items-stretch flex-col;
+    }
+
+    .cashin-dialog-footer > div {
+        @apply justify-end;
+    }
+}
