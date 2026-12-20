@@ -1,4 +1,3 @@
-<tbody>
     @forelse ($rows as $index => $row)
         @php
             $statusLabel = (int) $row['status'] === 1 ? 'Sudah diproses' : 'Belum diproses';
@@ -69,4 +68,3 @@
             <td colspan="9" class="empty-state">Tidak ada BKM pada rentang tanggal ini.</td>
         </tr>
     @endforelse
-</tbody>
