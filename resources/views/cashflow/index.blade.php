@@ -26,7 +26,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="4" class="empty-state">Belum ada transaksi masuk.</td>
+                            <td colspan="4" class="empty-state">Belum ada data untuk ditampilkan.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -51,7 +51,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="4" class="empty-state">Belum ada transaksi keluar.</td>
+                            <td colspan="4" class="empty-state">Belum ada data untuk ditampilkan.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -80,7 +80,7 @@
                     </thead>
                     <tbody>
                         <tr>
-                            <td colspan="6" class="empty-state">Belum ada transaksi kas sementara.</td>
+                            <td colspan="6" class="empty-state">Belum ada data untuk ditampilkan.</td>
                         </tr>
                     </tbody>
                 </table>
@@ -133,7 +133,7 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td colspan="3" class="empty-state">Belum ada pengajuan pencairan anggaran.</td>
+                                <td colspan="3" class="empty-state">Belum ada data untuk ditampilkan.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -159,7 +159,7 @@
                         </thead>
                         <tbody>
                             <tr>
-                                <td colspan="3" class="empty-state">Belum ada laporan KBS RAB.</td>
+                                <td colspan="3" class="empty-state">Belum ada data untuk ditampilkan.</td>
                             </tr>
                         </tbody>
                     </table>
