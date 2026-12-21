@@ -101,6 +101,22 @@ class SaktiDisbursementQueueController extends Controller
 
                 if ($temporary->status === 'PROCESSED')
                 {
+                    abort_unless(
+                        strtoupper(trim((string) $temporary->disbursement_method)) === 'TUNAI',
+                        422,
+                        'Hanya pengajuan dengan metode TUNAI yang dapat mengirim notifikasi ke SAKTI.'
+                    );
+
+                    $expectedProcessedType = strtoupper(trim((string) $temporary->disbursement_type)) === 'CASHOUT'
+                        ? 'cashout'
+                        : 'cashtemp';
+
+                    abort_unless(
+                        $temporary->processed_type === $expectedProcessedType,
+                        422,
+                        'Tujuan transaksi SAKTI tidak sesuai dengan jenis pencairannya.'
+                    );
+
                     return [
                         'already_processed' => true,
                         'transaction_type' => (string) $temporary->processed_type,
