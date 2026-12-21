@@ -1,17 +1,17 @@
 <?php
 
-namespace App\Http\Requests\Auth;
+namespace App\\Http\\Requests\\Auth;
 
-use App\Models\User;
-use Illuminate\Auth\Events\Failed;
-use Illuminate\Auth\Events\Lockout;
-use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
-use Illuminate\Validation\ValidationException;
+use App\\Models\\User;
+use Illuminate\\Auth\\Events\\Failed;
+use Illuminate\\Auth\\Events\\Lockout;
+use Illuminate\\Foundation\\Http\\FormRequest;
+use Illuminate\\Support\\Facades\\Auth;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Hash;
+use Illuminate\\Support\\Facades\\RateLimiter;
+use Illuminate\\Support\\Str;
+use Illuminate\\Validation\\ValidationException;
 use Throwable;
 
 class LoginRequest extends FormRequest
@@ -45,37 +45,6 @@ class LoginRequest extends FormRequest
         $password = $this->string('password')->toString();
 
         try {
-            $sourceUser = DB::connection('db_200')
-                ->table('users')
-                ->where('user', $username)
-                ->first(['user', 'password']);
-        } catch (Throwable $exception) {
-            report($exception);
-
-            $this->rejectLogin(
-                'Maaf, kami belum bisa memproses permintaan masuk Anda saat ini. Silakan coba lagi beberapa saat.'
-            );
-        }
-
-        if (! $sourceUser || ! is_string($sourceUser->password) || $sourceUser->password === '') {
-            $this->rejectLogin('Username atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.');
-        }
-
-        try {
-            $passwordIsValid = Hash::check($password, $sourceUser->password);
-        } catch (Throwable $exception) {
-            report($exception);
-
-            $this->rejectLogin(
-                'Maaf, kami belum bisa memeriksa data masuk Anda saat ini. Silakan coba lagi atau hubungi administrator.'
-            );
-        }
-
-        if (! $passwordIsValid) {
-            $this->rejectLogin('Username atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.');
-        }
-
-        try {
             $localUser = User::query()
                 ->where('username', $username)
                 ->first();
@@ -90,6 +59,45 @@ class LoginRequest extends FormRequest
         if (! $localUser) {
             $this->rejectLogin(
                 'Username dan kata sandi Anda benar, tetapi akun Anda belum terdaftar untuk menggunakan aplikasi ini. Silakan hubungi administrator.'
+            );
+        }
+
+        try {
+            $sourceUser = DB::connection('db_200')
+                ->table('users_simpia')
+                ->where('username', $username)
+                ->first(['username', 'password']);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            $this->rejectLogin(
+                'Maaf, kami belum bisa memproses permintaan masuk Anda saat ini. Silakan coba lagi beberapa saat.',
+                $localUser
+            );
+        }
+
+        if (! $sourceUser || ! is_string($sourceUser->password) || $sourceUser->password === '') {
+            $this->rejectLogin(
+                'Username atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.',
+                $localUser
+            );
+        }
+
+        try {
+            $passwordIsValid = Hash::check($password, $sourceUser->password);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            $this->rejectLogin(
+                'Maaf, kami belum bisa memeriksa data masuk Anda saat ini. Silakan coba lagi atau hubungi administrator.',
+                $localUser
+            );
+        }
+
+        if (! $passwordIsValid) {
+            $this->rejectLogin(
+                'Username atau kata sandi yang Anda masukkan salah. Silakan periksa kembali.',
+                $localUser
             );
         }
 
