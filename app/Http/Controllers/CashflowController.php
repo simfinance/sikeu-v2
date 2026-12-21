@@ -409,12 +409,12 @@ class CashflowController extends Controller
             'id' => ['required', 'integer'],
         ]);
 
-        $sourceUser = $this->sourceUser();
+        $actorId = $this->cashflowActorId();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
         try
         {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            DB::connection('db_200')->transaction(function () use ($validated, $actorId, $kodeUnit)
             {
                 $cashout = Cashout::query()
                     ->where('id', $validated['id'])
@@ -447,7 +447,7 @@ class CashflowController extends Controller
                 }
 
                 $cashout->is_deleted = 1;
-                $cashout->deleted_by = $sourceUser->id;
+                $cashout->deleted_by = $actorId;
                 $cashout->deleted_at = now();
                 $cashout->kode_transaksi = 'DEL'.now()->format('YmdHis');
                 $cashout->save();
@@ -459,7 +459,7 @@ class CashflowController extends Controller
                 LogCashTransaction::query()->create([
                     'type' => 'cashout',
                     'id_transaksi' => $cashout->id,
-                    'author' => $sourceUser->id,
+                    'author' => $actorId,
                     'activity' => 'Menghapus data transaksi',
                 ]);
             });
@@ -948,12 +948,12 @@ class CashflowController extends Controller
             'id' => ['required', 'integer'],
         ]);
 
-        $sourceUser = $this->sourceUser();
+        $actorId = $this->cashflowActorId();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
         try
         {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            DB::connection('db_200')->transaction(function () use ($validated, $actorId, $kodeUnit)
             {
                 $cashtemp = Cashtemp::query()
                     ->where('id', $validated['id'])
@@ -967,14 +967,14 @@ class CashflowController extends Controller
 
                 $cashtemp->update([
                     'is_deleted' => 1,
-                    'deleted_by' => $sourceUser->id,
+                    'deleted_by' => $actorId,
                     'deleted_at' => now(),
                 ]);
 
                 LogCashTransaction::query()->create([
                     'type' => 'cashtemp',
                     'id_transaksi' => $cashtemp->id,
-                    'author' => $sourceUser->id,
+                    'author' => $actorId,
                     'activity' => 'Menghapus data transaksi',
                 ]);
             });
@@ -1076,7 +1076,7 @@ class CashflowController extends Controller
 
         try
         {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            DB::connection('db_200')->transaction(function () use ($validated, $actorId, $kodeUnit)
             {
                 $cashtemp = Cashtemp::query()
                     ->where('id', $validated['id'])
@@ -1100,7 +1100,7 @@ class CashflowController extends Controller
 
                 $saldoAwal = DB::connection('db_200')
                     ->table('saldo_awal')
-                    ->where('kasir', $sourceUser->id)
+                    ->where('kasir', $actorId)
                     ->orderByDesc('tanggal')
                     ->lockForUpdate()
                     ->first();
@@ -1124,7 +1124,7 @@ class CashflowController extends Controller
                     'pelapor' => $validated['pelapor'],
                     'keterangan' => $validated['keterangan'] ?? null,
                     'nominal' => $nominalReport,
-                    'created_by' => $sourceUser->id,
+                    'created_by' => $actorId,
                     'saldo_awal_id' => $saldoAwal->id,
                     'is_deleted' => 0,
                 ]);
@@ -1132,20 +1132,20 @@ class CashflowController extends Controller
                 $nominalReportedNew = round($nominalReported + $nominalReport, 2);
                 $cashtemp->update([
                     'status' => $nominalReportedNew >= (float) $cashtemp->nominal ? 1 : 0,
-                    'updated_by' => $sourceUser->id,
+                    'updated_by' => $actorId,
                 ]);
 
                 LogCashTransaction::query()->create([
                     'type' => 'cashtemp',
                     'id_transaksi' => $cashtemp->id,
-                    'author' => $sourceUser->id,
+                    'author' => $actorId,
                     'activity' => 'Menerima laporan kas sementara dari '.$validated['pelapor'].' pada '.date('d/m/Y', strtotime($validated['tanggal_report'])).' dengan nominal '.number_format($nominalReport),
                 ]);
 
                 LogCashTransaction::query()->create([
                     'type' => 'saldo_awal',
                     'id_transaksi' => $saldoAwal->id,
-                    'author' => $sourceUser->id,
+                    'author' => $actorId,
                     'activity' => 'Saldo awal kasir bertambah dari laporan kas sementara. Saldo lama: '.number_format($nominalOld).' => saldo baru: '.number_format($nominalNew),
                 ]);
             });
@@ -1183,7 +1183,7 @@ class CashflowController extends Controller
 
         try
         {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            DB::connection('db_200')->transaction(function () use ($validated, $actorId, $kodeUnit)
             {
                 $report = ReportCashtemp::query()
                     ->where('id', $validated['id'])
@@ -1246,7 +1246,7 @@ class CashflowController extends Controller
                     'pelapor' => $validated['pelapor'],
                     'keterangan' => $validated['keterangan'] ?? null,
                     'nominal' => $nominalNewReport,
-                    'updated_by' => $sourceUser->id,
+                    'updated_by' => $actorId,
                     'saldo_awal_id' => $saldoAwal->id,
                 ]);
 
@@ -1257,13 +1257,13 @@ class CashflowController extends Controller
 
                 $cashtemp->update([
                     'status' => $nominalReported >= (float) $cashtemp->nominal ? 1 : 0,
-                    'updated_by' => $sourceUser->id,
+                    'updated_by' => $actorId,
                 ]);
 
                 LogCashTransaction::query()->create([
                     'type' => 'cashtemp',
                     'id_transaksi' => $cashtemp->id,
-                    'author' => $sourceUser->id,
+                    'author' => $actorId,
                     'activity' => 'Mengubah riwayat laporan kas sementara #'.$report->id.'. Nominal: '.number_format($nominalOldReport).' => '.number_format($nominalNewReport),
                 ]);
             });
@@ -1292,12 +1292,12 @@ class CashflowController extends Controller
             'id' => ['required', 'integer'],
         ]);
 
-        $sourceUser = $this->sourceUser();
+        $actorId = $this->cashflowActorId();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
         try
         {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            DB::connection('db_200')->transaction(function () use ($validated, $actorId, $kodeUnit)
             {
                 $report = ReportCashtemp::query()
                     ->where('id', $validated['id'])
@@ -1346,9 +1346,9 @@ class CashflowController extends Controller
 
                 $report->update([
                     'is_deleted' => 1,
-                    'deleted_by' => $sourceUser->id,
+                    'deleted_by' => $actorId,
                     'deleted_at' => now(),
-                    'updated_by' => $sourceUser->id,
+                    'updated_by' => $actorId,
                 ]);
 
                 $nominalReported = (float) ReportCashtemp::query()
@@ -1358,13 +1358,13 @@ class CashflowController extends Controller
 
                 $cashtemp->update([
                     'status' => $nominalReported >= (float) $cashtemp->nominal ? 1 : 0,
-                    'updated_by' => $sourceUser->id,
+                    'updated_by' => $actorId,
                 ]);
 
                 LogCashTransaction::query()->create([
                     'type' => 'cashtemp',
                     'id_transaksi' => $cashtemp->id,
-                    'author' => $sourceUser->id,
+                    'author' => $actorId,
                     'activity' => 'Menghapus riwayat laporan kas sementara #'.$report->id.' dengan nominal '.number_format((float) $report->nominal),
                 ]);
             });
@@ -1441,7 +1441,7 @@ class CashflowController extends Controller
 
         $customer = Customer::query()->create([
             'nama_customer' => $validated['nama_customer'],
-            'created_by' => $sourceUser->id,
+            'created_by' => $actorId,
         ]);
 
         $customerId = $customer->id;
@@ -1547,7 +1547,7 @@ class CashflowController extends Controller
                         'deskripsi' => $deskripsi,
                         'status' => 0,
                         'kode_unit' => $createUnit,
-                        'created_by' => $sourceUser->id,
+                        'created_by' => $actorId,
                     ]);
                 }
 
@@ -1571,14 +1571,14 @@ class CashflowController extends Controller
                     'keterangan' => $request->input('keterangan'),
                     'deskripsi' => $deskripsi,
                     'status' => 0,
-                    'updated_by' => $sourceUser->id,
+                    'updated_by' => $actorId,
                 ]);
                 $cashin->save();
 
                 LogCashTransaction::query()->create([
                     'type' => 'cashin',
                     'id_transaksi' => $cashin->id,
-                    'author' => $sourceUser->id,
+                    'author' => $actorId,
                     'activity' => 'Mengubah Data Transaksi. Data Old: '.json_encode($oldData).' <=> Data Ubah: '.json_encode([
                         'kode_transaksi' => $cashin->kode_transaksi,
                         'nominal' => $cashin->nominal,
@@ -1616,13 +1616,18 @@ class CashflowController extends Controller
             'id' => ['required', 'integer'],
         ]);
 
-        $sourceUser = $this->sourceUser();
+        $actorId = $this->cashflowActorId();
+        $kodeUnit = $this->cashflowUnitFilter(null);
 
         try {
-            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser) {
+            DB::connection('db_200')->transaction(function () use ($validated, $actorId, $kodeUnit) {
                 $cashin = Cashin::query()
                     ->where('id', $validated['id'])
                     ->where('is_deleted', 0)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
                     ->lockForUpdate()
                     ->firstOrFail();
 
@@ -1645,7 +1650,7 @@ $invoice = $cashin->kode_transaksi;
                 }
 
                 $cashin->is_deleted = 1;
-                $cashin->deleted_by = $sourceUser->id;
+                $cashin->deleted_by = $actorId;
                 $cashin->deleted_at = now();
                 $cashin->kode_transaksi = 'DEL'.now()->format('YmdHis');
                 $cashin->save();
@@ -1653,7 +1658,7 @@ $invoice = $cashin->kode_transaksi;
                 LogCashTransaction::query()->create([
                     'type' => 'cashin',
                     'id_transaksi' => $cashin->id,
-                    'author' => $sourceUser->id,
+                    'author' => $actorId,
                     'activity' => 'Menghapus data transaksi',
                 ]);
             });
@@ -1887,6 +1892,30 @@ $invoice = $cashin->kode_transaksi;
             ->unique()
             ->sort()
             ->values();
+    }
+
+    private function cashflowActorId(): int
+    {
+        $username = mb_strtolower(trim((string) auth()->user()->username));
+
+        $userId = DB::connection('db_200')
+            ->table('users')
+            ->whereRaw('LOWER(TRIM(user)) = ?', [$username])
+            ->value('id');
+
+        if ($userId !== null)
+        {
+            return (int) $userId;
+        }
+
+        if (auth()->user()->isSuperAdmin())
+        {
+            return (int) auth()->id();
+        }
+
+        throw ValidationException::withMessages([
+            'kode_unit' => 'Data pegawai Anda belum ditemukan. Silakan hubungi administrator.',
+        ]);
     }
 
     private function sourceUser(): object
