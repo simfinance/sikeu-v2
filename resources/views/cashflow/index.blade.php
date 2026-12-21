@@ -442,6 +442,9 @@
         data-cashtemp-detail="{{ route('cashflow.cashtemp.detail') }}"
         data-cashtemp-delete="{{ route('cashflow.cashtemp.delete') }}"
         data-cashtemp-accept="{{ route('cashflow.cashtemp.accept') }}"
+        data-cashtemp-report-history="{{ route('cashflow.cashtemp.report-history') }}"
+        data-cashtemp-report-update="{{ route('cashflow.cashtemp.report-update') }}"
+        data-cashtemp-report-delete="{{ route('cashflow.cashtemp.report-delete') }}"
         data-cashtemp-print-base="{{ url('/cashflow/kas-sementara') }}"
         hidden
     ></div>
@@ -918,6 +921,7 @@
 
                 <div class="cashin-dialog-body">
                     <input type="hidden" id="cashtemp-report-id">
+                    <input type="hidden" id="cashtemp-report-record-id">
 
                     <div class="cashin-form-grid">
                         <label class="cashin-form-field">
@@ -959,6 +963,31 @@
                             <span>Keterangan Laporan</span>
                             <textarea id="cashtemp-report-description" rows="2" maxlength="2000"></textarea>
                         </label>
+                    </div>
+
+                    <div class="cashin-detail-heading">
+                        <h3>Riwayat Pelaporan</h3>
+                        <span id="cashtemp-report-history-total">Total laporan: Rp 0</span>
+                    </div>
+
+                    <div class="table-wrap cashin-detail-table-wrap">
+                        <table class="data-table cashin-detail-table">
+                            <thead>
+                                <tr>
+                                    <th>Tanggal</th>
+                                    <th>Pelapor</th>
+                                    <th>Keterangan</th>
+                                    <th class="text-right">Nominal</th>
+                                    <th>Diterima Oleh</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cashtemp-report-history-body">
+                                <tr>
+                                    <td colspan="6" class="empty-state">Belum ada riwayat pelaporan.</td>
+                                </tr>
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
