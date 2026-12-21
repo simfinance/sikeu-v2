@@ -1900,7 +1900,7 @@ $invoice = $cashin->kode_transaksi;
 
         $userId = DB::connection('db_200')
             ->table('users_simpia')
-            ->whereRaw('LOWER(TRIM(user)) = ?', [$username])
+            ->whereRaw('LOWER(TRIM(username)) = ?', [$username])
             ->value('id');
 
         if ($userId === null)
@@ -1919,7 +1919,7 @@ $invoice = $cashin->kode_transaksi;
 
         $user = DB::connection('db_200')
             ->table('users_simpia')
-            ->whereRaw('LOWER(TRIM(user)) = ?', [$username])
+            ->whereRaw('LOWER(TRIM(username)) = ?', [$username])
             ->first([
                 'id',
                 'no_pegawai',
