@@ -36,6 +36,8 @@ const cashtempReportDialog = document.querySelector('#cashtemp-report-dialog');
 const cashtempReportForm = document.querySelector('#cashtemp-report-form');
 const cashtempReportSaveButton = document.querySelector('#cashtemp-report-save');
 const cashtempReportStatus = document.querySelector('#cashtemp-report-status');
+const cashtempReportHistoryBody = document.querySelector('#cashtemp-report-history-body');
+const cashtempReportHistoryTotal = document.querySelector('#cashtemp-report-history-total');
 const cashflowUnitFilter = document.querySelector('#cashflow-kode-unit');
 const cashinDialog = document.querySelector('#cashin-dialog');
 const cashinForm = document.querySelector('#cashin-form');
@@ -72,6 +74,9 @@ const urls = {
     cashtempDetail: endpoints.dataset.cashtempDetail,
     cashtempDelete: endpoints.dataset.cashtempDelete,
     cashtempAccept: endpoints.dataset.cashtempAccept,
+    cashtempReportHistory: endpoints.dataset.cashtempReportHistory,
+    cashtempReportUpdate: endpoints.dataset.cashtempReportUpdate,
+    cashtempReportDelete: endpoints.dataset.cashtempReportDelete,
     cashtempPrintBase: endpoints.dataset.cashtempPrintBase,
 };
 
@@ -909,6 +914,61 @@ async function deleteCashtemp(id)
     }
 }
 
+async function loadCashtempReportHistory(id)
+{
+    const response = await requestJson(urls.cashtempReportHistory, {
+        method: 'POST',
+        data: {
+            id,
+        },
+    });
+
+    cashtempReportHistoryTotal.textContent = 'Total laporan: Rp ' + formatAmount(response.nominal_report);
+    document.querySelector('#cashtemp-report-balance').value = formatAmount(response.sisa);
+
+    if (!response.data.length)
+    {
+        cashtempReportHistoryBody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada riwayat pelaporan.</td></tr>';
+
+        return;
+    }
+
+    cashtempReportHistoryBody.innerHTML = response.data.map((report) => {
+        return '<tr>'
+            + '<td>' + report.tanggal_format + '</td>'
+            + '<td>' + escapeHtml(report.pelapor) + '</td>'
+            + '<td>' + escapeHtml(report.keterangan || '-') + '</td>'
+            + '<td class="text-right">Rp ' + formatAmount(report.nominal) + '</td>'
+            + '<td>' + escapeHtml(report.diterima_oleh) + '</td>'
+            + '<td><div class="flex gap-1">'
+            + '<button type="button" class="cashin-small-button" data-cashtemp-report-edit="' + report.id + '">Ubah</button>'
+            + '<button type="button" class="cashin-small-button cashin-small-button-muted" data-cashtemp-report-delete="' + report.id + '">Hapus</button>'
+            + '</div></td>'
+            + '</tr>';
+    }).join('');
+}
+
+function escapeHtml(value)
+{
+    return String(value ?? '').replace(/[&<>"']/g, (character) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;',
+    })[character]);
+}
+
+function resetCashtempReportEntry()
+{
+    document.querySelector('#cashtemp-report-record-id').value = '';
+    document.querySelector('#cashtemp-report-date-input').value = document.querySelector('#cashtemp-report-date-input').defaultValue;
+    document.querySelector('#cashtemp-report-amount').value = '';
+    document.querySelector('#cashtemp-report-reporter').value = document.querySelector('#cashtemp-report-customer').value;
+    document.querySelector('#cashtemp-report-description').value = '';
+    cashtempReportSaveButton.textContent = 'Terima Laporan';
+}
+
 async function openCashtempReport(id)
 {
     const data = await requestJson(urls.cashtempDetail, {
@@ -918,22 +978,14 @@ async function openCashtempReport(id)
         },
     });
 
-    if (Number(data.status) === 1)
-    {
-        toast('Transaksi sudah selesai dilaporkan.', 'warning');
-
-        return;
-    }
-
     document.querySelector('#cashtemp-report-id').value = data.id;
     document.querySelector('#cashtemp-report-date').value = data.tanggal;
     document.querySelector('#cashtemp-report-customer').value = data.customer_plain;
     document.querySelector('#cashtemp-report-original').value = formatAmount(data.nominal);
     document.querySelector('#cashtemp-report-balance').value = formatAmount(data.sisa);
-    document.querySelector('#cashtemp-report-amount').value = data.sisa;
-    document.querySelector('#cashtemp-report-reporter').value = data.customer_plain;
-    document.querySelector('#cashtemp-report-description').value = '';
     cashtempReportStatus.textContent = '';
+    resetCashtempReportEntry();
+    await loadCashtempReportHistory(data.id);
 
     cashtempReportDialog.showModal();
 }
@@ -950,12 +1002,15 @@ async function saveCashtempReport(event)
     cashtempReportSaveButton.disabled = true;
     cashtempReportSaveButton.textContent = 'Sedang memproses...';
 
+    const recordId = document.querySelector('#cashtemp-report-record-id').value;
+    const endpoint = recordId ? urls.cashtempReportUpdate : urls.cashtempAccept;
+
     try
     {
-        const result = await requestJson(urls.cashtempAccept, {
+        const result = await requestJson(endpoint, {
             method: 'POST',
             data: {
-                id: document.querySelector('#cashtemp-report-id').value,
+                id: recordId || document.querySelector('#cashtemp-report-id').value,
                 tanggal_report: document.querySelector('#cashtemp-report-date-input').value,
                 nominal_report: document.querySelector('#cashtemp-report-amount').value,
                 pelapor: document.querySelector('#cashtemp-report-reporter').value,
@@ -964,7 +1019,8 @@ async function saveCashtempReport(event)
         });
 
         toast(result.message, 'success');
-        cashtempReportDialog.close();
+        resetCashtempReportEntry();
+        await loadCashtempReportHistory(document.querySelector('#cashtemp-report-id').value);
         await loadCashtemp();
     }
     catch (error)
@@ -975,9 +1031,44 @@ async function saveCashtempReport(event)
     finally
     {
         cashtempReportSaveButton.disabled = false;
-        cashtempReportSaveButton.textContent = 'Terima Laporan';
     }
 }
+
+async function deleteCashtempReport(id)
+{
+    const confirmed = await confirmDialog({
+        title: 'Hapus Riwayat Laporan?',
+        message: 'Riwayat akan dihapus dari daftar aktif dan sisa bon akan dihitung ulang.',
+        confirmText: 'Ya, Hapus',
+        cancelText: 'Batal',
+        danger: true,
+    });
+
+    if (!confirmed)
+    {
+        return;
+    }
+
+    try
+    {
+        const result = await requestJson(urls.cashtempReportDelete, {
+            method: 'POST',
+            data: {
+                id,
+            },
+        });
+
+        toast(result.message, 'success');
+        resetCashtempReportEntry();
+        await loadCashtempReportHistory(document.querySelector('#cashtemp-report-id').value);
+        await loadCashtemp();
+    }
+    catch (error)
+    {
+        toast(error.message, 'error');
+    }
+}
+
 
 async function saveCashin(event)
 {
@@ -1322,6 +1413,46 @@ cashtempCustomerType?.addEventListener('change', () =>
 
 cashtempEntryForm?.addEventListener('submit', saveCashtemp);
 cashtempReportForm?.addEventListener('submit', saveCashtempReport);
+
+cashtempReportHistoryBody?.addEventListener('click', (event) =>
+{
+    const editButton = event.target.closest('[data-cashtemp-report-edit]');
+    const deleteButton = event.target.closest('[data-cashtemp-report-delete]');
+
+    if (editButton)
+    {
+        const reportId = editButton.dataset.cashtempReportEdit;
+
+        requestJson(urls.cashtempReportHistory, {
+            method: 'POST',
+            data: {
+                id: document.querySelector('#cashtemp-report-id').value,
+            },
+        }).then((response) =>
+        {
+            const report = response.data.find((item) => String(item.id) === String(reportId));
+
+            if (!report)
+            {
+                toast('Riwayat laporan tidak ditemukan.', 'warning');
+
+                return;
+            }
+
+            document.querySelector('#cashtemp-report-record-id').value = report.id;
+            document.querySelector('#cashtemp-report-date-input').value = report.tanggal;
+            document.querySelector('#cashtemp-report-amount').value = report.nominal;
+            document.querySelector('#cashtemp-report-reporter').value = report.pelapor;
+            document.querySelector('#cashtemp-report-description').value = report.keterangan ?? '';
+            cashtempReportSaveButton.textContent = 'Simpan Perubahan';
+            document.querySelector('#cashtemp-report-date-input').focus();
+        }).catch((error) => toast(error.message, 'error'));
+    }
+    else if (deleteButton)
+    {
+        deleteCashtempReport(deleteButton.dataset.cashtempReportDelete);
+    }
+});
 
 cashflowUnitFilter?.addEventListener('change', () =>
 {
