@@ -1036,6 +1036,9 @@ async function saveCashtempReport(event)
     finally
     {
         cashtempReportSaveButton.disabled = false;
+        cashtempReportSaveButton.textContent = document.querySelector('#cashtemp-report-record-id').value
+            ? 'Simpan Perubahan'
+            : 'Terima Laporan';
     }
 }
 
