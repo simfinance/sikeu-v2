@@ -99,6 +99,29 @@ class SaktiDisbursementQueueController extends Controller
 
                     $kodeTransaksi = 'k'.sprintf('%03d', $sequence).Carbon::parse($tanggal)->format('my');
 
+                    $deskripsi = collect($details)->values()->map(function (array $detail, int $index): array {
+                        $number = $index + 1;
+                        $unitKerja = DB::connection('db_200')
+                            ->table('unit_rab')
+                            ->where('kode_bidang', trim((string) ($detail['kode_unit'] ?? '')))
+                            ->value('id');
+
+                        $itemDescription = trim(
+                            (string) ($detail['item'] ?? '').' '.(string) ($detail['item_spesification'] ?? '')
+                        );
+
+                        return [
+                            'no_bukti_'.$number => (string) ($detail['source_item_id'] ?? ''),
+                            'akun_'.$number => '',
+                            'deskripsi_'.$number => $itemDescription,
+                            'nominal_'.$number => (int) ($detail['qty'] ?? 0) * (int) ($detail['price_suggestion'] ?? 0),
+                            'unit_'.$number => $unitKerja ? (int) $unitKerja : null,
+                            'kode_unit_sakti_'.$number => (string) ($detail['kode_unit'] ?? ''),
+                            'qty_'.$number => (int) ($detail['qty'] ?? 0),
+                            'unit_name_'.$number => (string) ($detail['unit_name'] ?? ''),
+                        ];
+                    })->all();
+
                     $transaction = Cashout::query()->create([
                         'kode_transaksi' => $kodeTransaksi,
                         'token' => sha1($kodeTransaksi.now()->format('YmdHis').$temporary->transaction_id),
@@ -108,32 +131,11 @@ class SaktiDisbursementQueueController extends Controller
                         'keterangan' => trim(
                             'Persetujuan SAKTI '.$temporary->transaction_id.'. '.(string) $temporary->notes
                         ),
-                        'deskripsi' => [],
+                        'deskripsi' => $deskripsi,
                         'status' => 0,
                         'kode_unit' => $temporary->kode_unit,
                         'created_by' => $actor->id,
                     ]);
-
-                    foreach ($details as $detail) {
-                        $unitKerja = DB::connection('db_200')
-                            ->table('unit_rab')
-                            ->where('kode_bidang', trim((string) ($detail['kode_unit'] ?? '')))
-                            ->value('id');
-
-                        $description = trim(
-                            (string) ($detail['item'] ?? '').' '.(string) ($detail['item_spesification'] ?? '')
-                        );
-
-                        CashoutDetail::query()->create([
-                            'cashout_id' => $transaction->id,
-                            'unit_kerja' => $unitKerja ? (int) $unitKerja : null,
-                            'no_bukti' => (string) ($detail['source_item_id'] ?? ''),
-                            'akun' => '',
-                            'deskripsi' => $description,
-                            'nominal' => (int) ($detail['qty'] ?? 0) * (int) ($detail['price_suggestion'] ?? 0),
-                            'is_deleted' => 0,
-                        ]);
-                    }
                 } else {
                     $lastInvoice = Cashtemp::query()
                         ->where('kode_unit', $temporary->kode_unit)
