@@ -1071,7 +1071,7 @@ class CashflowController extends Controller
             'keterangan' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $sourceUser = $this->sourceUser();
+        $actorId = $this->cashflowActorId();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
         try
@@ -1178,7 +1178,7 @@ class CashflowController extends Controller
             'keterangan' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $sourceUser = $this->sourceUser();
+        $actorId = $this->cashflowActorId();
         $kodeUnit = $this->cashflowUnitFilter(null);
 
         try
