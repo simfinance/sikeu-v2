@@ -87,7 +87,7 @@
                     </div>
 
                     <div>
-                        <label for="email" class="label">Email</label>
+                        <label for="email" class="label">Email (opsional)</label>
                         <input id="email" name="email" type="email" value="{{ old('email', $user?->email) }}"
                                maxlength="150" autocomplete="off" autocapitalize="none"
                                placeholder="Email" disabled
@@ -99,7 +99,7 @@
 
                     @if (! $isEdit)
                         <div>
-                            <label for="phone" class="label">Nomor HP</label>
+                            <label for="phone" class="label">Nomor HP (opsional)</label>
                             <input id="phone" name="phone" type="text" value="{{ old('phone') }}"
                                    maxlength="30" class="input mt-1.5" placeholder="Nomor HP" disabled>
                         </div>
