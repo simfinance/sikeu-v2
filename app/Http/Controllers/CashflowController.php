@@ -642,7 +642,6 @@ class CashflowController extends Controller
     {
         $rows = Cashtemp::query()
             ->where('is_deleted', 0)
-            ->where('status', 0)
             ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
             {
                 $query->where('kode_unit', $kodeUnit);
@@ -691,7 +690,7 @@ class CashflowController extends Controller
                 : $employees->get($cashtemp->customer, $cashtemp->customer);
 
             $nominalReport = (float) $reports->get($cashtemp->id, 0);
-            $sisa = (float) $cashtemp->nominal - $nominalReport;
+            $sisa = round((float) $cashtemp->nominal - $nominalReport, 2);
 
             return [
                 'id' => $cashtemp->id,
@@ -709,11 +708,11 @@ class CashflowController extends Controller
                 'nominal_format' => number_format((float) $cashtemp->nominal),
                 'nominal_report' => $nominalReport,
                 'sisa' => $sisa,
-                'sisa_format' => number_format($sisa),
-                'status' => (int) $cashtemp->status,
-                'can_manage' => (int) $cashtemp->status === 0,
+                'sisa_format' => number_format(max(0, $sisa)),
+                'status' => $sisa > 0 ? 0 : 1,
+                'can_manage' => $sisa > 0,
             ];
-        })->all();
+        })->filter(fn (array $row): bool => $row['sisa'] > 0)->values()->all();
     }
 
     public function cashtempCustomerData(Request $request): JsonResponse
@@ -801,6 +800,8 @@ class CashflowController extends Controller
             ? DB::connection('db_200')->table('data_santri')->where('kode_siswa', $cashtemp->customer)->value('nama_siswa')
             : DB::connection('db_200')->table('data_karyawan')->where('no_pegawai', $cashtemp->customer)->value('nama_pegawai');
 
+        $sisa = round((float) $cashtemp->nominal - $nominalReport, 2);
+
         return response()->json([
             'id' => $cashtemp->id,
             'token' => $cashtemp->token,
@@ -811,9 +812,9 @@ class CashflowController extends Controller
             'customer_plain' => $customerName ?? $cashtemp->customer,
             'nominal' => (float) $cashtemp->nominal,
             'nominal_report' => $nominalReport,
-            'sisa' => (float) $cashtemp->nominal - $nominalReport,
+            'sisa' => max(0, $sisa),
             'keterangan' => $cashtemp->keterangan,
-            'status' => (int) $cashtemp->status,
+            'status' => $sisa > 0 ? 0 : 1,
         ]);
     }
 
@@ -1038,9 +1039,19 @@ class CashflowController extends Controller
                 $nominalReported = (float) ReportCashtemp::query()
                     ->where('id_cashtemp', $cashtemp->id)
                     ->sum('nominal');
-                $nominalRemaining = max(0, (float) $cashtemp->nominal - $nominalReported);
-                $nominalNew = $nominalOld + $nominalRemaining;
-                $status = $nominalNew >= (float) $cashtemp->nominal ? 1 : 0;
+                $nominalRemaining = round((float) $cashtemp->nominal - $nominalReported, 2);
+                $nominalReport = (float) $validated['nominal_report'];
+
+                abort_if($nominalRemaining <= 0, 422, 'Kas sementara ini sudah tidak memiliki sisa bon.');
+                abort_if(
+                    round($nominalReport, 2) > $nominalRemaining,
+                    422,
+                    'Nominal laporan melebihi sisa bon yang belum dilaporkan.'
+                );
+
+                $nominalReportedNew = round($nominalReported + $nominalReport, 2);
+                $nominalNew = $nominalOld + $nominalReport;
+                $status = $nominalReportedNew >= (float) $cashtemp->nominal ? 1 : 0;
 
                 DB::connection('db_200')
                     ->table('saldo_awal')
