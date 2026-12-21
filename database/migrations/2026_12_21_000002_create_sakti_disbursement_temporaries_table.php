@@ -55,7 +55,6 @@ return new class extends Migration
         Schema::connection('db_200')->table('sakti_disbursement_receipts', function (Blueprint $table) {
             $table->dropIndex('sakti_disbursement_receipts_temporary_id_index');
             $table->dropColumn('temporary_id');
-            $table->unsignedBigInteger('cashout_id')->nullable(false)->change();
         });
 
         Schema::connection('db_200')->dropIfExists('sakti_disbursement_temporaries');
