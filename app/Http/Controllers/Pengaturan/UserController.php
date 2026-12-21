@@ -67,8 +67,8 @@ class UserController extends Controller
         $like = '%'.addcslashes($search, '\\%_').'%';
 
         $items = DB::connection('db_200')
-            ->table('users')
-            ->select(['id', 'user', 'nama', 'email', 'hp'])
+            ->table('users_simpia')
+            ->select(['id', 'username', 'nama', 'email', 'hp'])
             ->where(function ($query) use ($like): void {
                 $query->where('nama', 'like', $like)
                     ->orWhere('username', 'like', $like)
