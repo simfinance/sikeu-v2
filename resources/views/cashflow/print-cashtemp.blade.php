@@ -58,6 +58,11 @@
             width: 100px;
         }
 
+        .print-total-amount
+        {
+            text-align: right;
+        }
+
         .print-signatures
         {
             display: grid;
@@ -115,7 +120,7 @@
             <tr>
                 <td class="print-label">Sebesar</td>
                 <td>:</td>
-                <td>Rp. {{ number_format((float) $data->nominal, 0, ',', '.') }}</td>
+                <td class="print-total-amount">Rp. {{ number_format((float) $data->nominal, 0, ',', '.') }}</td>
             </tr>
             <tr>
                 <td class="print-label">Terbilang</td>
