@@ -824,7 +824,6 @@
                             @endforeach
                         </select>
                     </label>
-                    <p class="text-xs text-slate-500">Untuk membuat transaksi baru, pilih unit terlebih dahulu.</p>
                 </div>
             @endif
         </div>
