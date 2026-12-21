@@ -679,6 +679,7 @@ class CashflowController extends Controller
 
         $reports = ReportCashtemp::query()
             ->whereIn('id_cashtemp', $rows->pluck('id'))
+            ->where('is_deleted', 0)
             ->selectRaw('id_cashtemp, SUM(nominal) as nominal_report')
             ->groupBy('id_cashtemp')
             ->pluck('nominal_report', 'id_cashtemp');
@@ -794,6 +795,7 @@ class CashflowController extends Controller
 
         $nominalReport = (float) ReportCashtemp::query()
             ->where('id_cashtemp', $cashtemp->id)
+            ->where('is_deleted', 0)
             ->sum('nominal');
 
         $customerName = $cashtemp->jenis_cust === 'santri'
