@@ -62,15 +62,6 @@ class SaktiDisbursementController extends Controller
             );
         }
 
-        if ($employeeNumbers->count() !== 1 || $employeeNumbers->first() === '')
-        {
-            return $this->errorResponse(
-                422,
-                4220,
-                'Seluruh detail harus menggunakan satu nomor pegawai pemohon yang sama.'
-            );
-        }
-
         $computedAmount = collect($details)->sum(
             fn (array $detail): int => (int) $detail['qty'] * (int) $detail['price_suggestion']
         );
@@ -102,7 +93,8 @@ class SaktiDisbursementController extends Controller
                 $clientId,
                 $employeeNumber,
                 $unitCodes
-            ): array {
+            ): array
+            {
                 $existing = DB::connection('db_200')
                     ->table('sakti_disbursement_receipts')
                     ->where('client_id', $clientId)
