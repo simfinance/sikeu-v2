@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\AuthenticateHmacApi;
 use App\Services\ErrorLogger;
 use App\Support\ErrorPage;
 use Illuminate\Auth\AuthenticationException;
