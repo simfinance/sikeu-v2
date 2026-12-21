@@ -122,7 +122,7 @@ class SaktiDisbursementController extends Controller
                     ->value('nama_pegawai');
 
                 if (! $employeeName) {
-                    throw new \\RuntimeException(
+                    throw new RuntimeException(
                         'Pegawai dengan nomor '.$employeeNumber.' tidak ditemukan pada database SIKEU.'
                     );
                 }
