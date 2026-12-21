@@ -8,7 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::connection('db_200')->create('sakti_disbursement_temporaries', function (Blueprint $table) {
+        Schema::connection('db_200')->create('sakti_disbursement_temporaries', function (Blueprint $table)
+        {
             $table->id();
             $table->string('client_id', 64);
             $table->string('transaction_id', 100);
@@ -43,7 +44,8 @@ return new class extends Migration
             );
         });
 
-        Schema::connection('db_200')->table('sakti_disbursement_receipts', function (Blueprint $table) {
+        Schema::connection('db_200')->table('sakti_disbursement_receipts', function (Blueprint $table)
+        {
             $table->unsignedBigInteger('cashout_id')->nullable()->change();
             $table->unsignedBigInteger('temporary_id')->nullable()->after('cashout_id');
             $table->index('temporary_id', 'sakti_disbursement_receipts_temporary_id_index');
@@ -52,7 +54,8 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::connection('db_200')->table('sakti_disbursement_receipts', function (Blueprint $table) {
+        Schema::connection('db_200')->table('sakti_disbursement_receipts', function (Blueprint $table)
+        {
             $table->dropIndex('sakti_disbursement_receipts_temporary_id_index');
             $table->dropColumn('temporary_id');
         });
