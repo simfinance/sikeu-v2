@@ -27,7 +27,7 @@ class SaktiDisbursementController extends Controller
             'approved_at' => ['required', 'date'],
             'amount_total' => ['required', 'integer', 'min:1'],
             'approved_amount' => ['required', 'integer', 'min:1'],
-            'disbursement_method' => ['required', 'string', 'in:TUNAI,TRANSFER'],
+            'disbursement_method' => ['required', 'string', 'in:TUNAI'],
             'disbursement_type' => ['required', 'string', 'in:CASHOUT,KBS'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'details' => ['required', 'array', 'min:1', 'max:100'],
