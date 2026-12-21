@@ -10,19 +10,6 @@
                 const $ = (s, r = document) => r.querySelector(s);
                 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
-                /* Jam & tanggal */
-                const clock = $('#cf-clock');
-                const tick = () => {
-                    if (!clock) return;
-                    const d = new Date();
-                    clock.textContent =
-                        d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }) +
-                        ' · ' +
-                        d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':');
-                };
-                tick();
-                setInterval(tick, 15000);
-
                 /* Tombol cepat -> klik tombol asli */
                 $$('[data-cf-trigger]').forEach((btn) => {
                     btn.addEventListener('click', () => $(btn.dataset.cfTrigger)?.click());
@@ -778,8 +765,6 @@
     ></div>
 
     <div class="cf">
-        @include('cashflow._sakti-inline-queue')
-
         {{-- ============ COMMAND BAR ============ --}}
         <div class="cf-command" role="toolbar" aria-label="Aksi cepat kasir">
             <div class="cf-command-info">
@@ -806,6 +791,11 @@
                     <span class="cf-quick-text"><b>KBS Baru</b><small>Kas sementara</small></span>
                     <kbd>F8</kbd>
                 </button>
+                <button type="button" class="cf-quick cf-quick--sakti" data-cf-scroll="#sakti-inline-queue" data-sakti-chip data-has="false">
+                    <span class="cf-quick-icon" aria-hidden="true">⇄</span>
+                    <span class="cf-quick-text"><b>Pengajuan SAKTI</b><small><b data-sakti-count>0</b> menunggu</small></span>
+                    <kbd>F9</kbd>
+                </button>
             </div>
 
             <div class="cf-range" role="group" aria-label="Rentang tanggal cepat">
@@ -829,6 +819,9 @@
                 </div>
             @endif
         </div>
+
+        {{-- ============ ANTREAN PENGAJUAN SAKTI ============ --}}
+        @include('cashflow._sakti-inline-queue')
 
         {{-- ============ RINGKASAN BULAN BERJALAN ============ --}}
         <section class="cf-summary is-loading" id="cf-summary" aria-label="Ringkasan bulan berjalan">

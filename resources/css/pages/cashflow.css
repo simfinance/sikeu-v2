@@ -999,6 +999,235 @@ body:has(dialog.cf-dialog[open]) { overflow: hidden; }
 .cf .cashflow-unit-filter > p { margin: 0; font-size: 0.7rem; color: var(--cf-muted); }
 .cf .empty-state { padding: 18px; text-align: center; color: var(--cf-muted); }
 
+/* ==========================================================================
+   8. Antrean pengajuan SAKTI
+   ========================================================================== */
+.cf-panel--sakti,
+.cf-dialog--sakti,
+.cf-quick--sakti {
+    --cf-accent: #0891b2;
+    --cf-accent-2: #22d3ee;
+    --cf-accent-soft: rgba(6, 182, 212, 0.1);
+}
+.cf-quick--sakti { --q: #0891b2; --q2: #22d3ee; }
+.cf-quick--sakti small b { font-family: var(--cf-mono); color: var(--cf-text); }
+.cf-quick--sakti[data-has="true"] { border-color: color-mix(in srgb, #0891b2 45%, var(--cf-border)); background: rgba(6, 182, 212, 0.06); }
+.cf-quick--sakti[data-has="true"] .cf-quick-icon { animation: sakti-ring 2s infinite; }
+@keyframes sakti-ring {
+    0% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.55); }
+    70% { box-shadow: 0 0 0 10px rgba(6, 182, 212, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0); }
+}
+
+.cf .sakti { transition: box-shadow 0.3s ease, border-color 0.3s ease; }
+.cf .sakti[data-state="has"] {
+    border-color: color-mix(in srgb, var(--cf-accent) 45%, var(--cf-border));
+    box-shadow: 0 0 0 3px var(--cf-accent-soft), var(--cf-shadow);
+}
+.cf .sakti.is-flash { animation: sakti-flash-panel 1.6s ease; }
+@keyframes sakti-flash-panel { 30% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--cf-accent) 35%, transparent), var(--cf-shadow); } }
+
+.sakti-head {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding: 16px 20px;
+}
+.sakti-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.sakti-title h2 { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: -0.01em; color: var(--cf-text); }
+.sakti-title p { margin: 2px 0 0; font-size: 0.76rem; color: var(--cf-muted); }
+.sakti[data-state="has"] #sakti-inline-count { animation: cf-blink 1.8s ease-in-out infinite; }
+.sakti[data-state="empty"] #sakti-inline-count { color: var(--cf-muted); background: var(--cf-surface-3); border-color: var(--cf-border); }
+.sakti[data-state="error"] #sakti-inline-count { color: var(--cf-out); background: var(--cf-out-soft); border-color: transparent; }
+
+.sakti-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sakti-search { margin-left: 0; width: 230px; }
+.sakti-sync { display: inline-flex; align-items: center; gap: 8px; font: 600 0.72rem/1 var(--cf-mono); color: var(--cf-faint); white-space: nowrap; }
+.sakti-next { color: var(--cf-accent); font-variant-numeric: tabular-nums; }
+.sakti-live { width: 8px; height: 8px; border-radius: 50%; background: var(--cf-accent); animation: cf-blink 1.6s ease-in-out infinite; }
+.cf .sakti.is-busy #sakti-inline-refresh { animation: cf-spin 0.9s linear infinite; }
+.cf .sakti-collapse { transition: transform 0.2s ease; }
+.cf .sakti[data-collapsed="true"] .sakti-collapse { transform: rotate(-90deg); }
+
+.sakti-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; overflow: hidden; }
+.sakti-bar i {
+    display: block; height: 100%; width: 100%;
+    transform: scaleX(0); transform-origin: left;
+    background: linear-gradient(90deg, var(--cf-accent), var(--cf-accent-2));
+}
+.sakti.is-syncing .sakti-bar i { animation: sakti-sync var(--sync-dur, 15s) linear forwards; }
+@keyframes sakti-sync { to { transform: scaleX(1); } }
+
+.sakti-toast {
+    position: relative; z-index: 1;
+    display: flex; align-items: center; gap: 10px;
+    margin: 0 20px 12px;
+    padding: 10px 14px;
+    font-size: 0.86rem; font-weight: 600;
+    color: var(--cf-text);
+    background: var(--cf-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--cf-accent) 35%, transparent);
+    border-radius: 12px;
+    animation: cf-menu-in 0.2s ease-out;
+}
+.sakti-toast-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--cf-accent); box-shadow: 0 0 0 4px var(--cf-accent-soft); }
+.sakti-toast span:nth-child(2) { flex: 1; }
+.sakti-toast button { width: 26px; height: 26px; font-size: 1.1rem; line-height: 1; color: var(--cf-muted); background: transparent; border: 0; border-radius: 8px; cursor: pointer; }
+.sakti-toast button:hover { background: var(--cf-surface-3); color: var(--cf-text); }
+
+.sakti-meta {
+    position: relative; z-index: 1;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
+    padding: 0 20px 14px;
+}
+.sakti[data-state="error"] .cf-meta-count { color: var(--cf-out); }
+.sakti-total {
+    padding: 4px 12px;
+    font: 800 0.8rem/1.3 var(--cf-mono);
+    color: var(--cf-accent);
+    background: var(--cf-accent-soft);
+    border: 1px solid color-mix(in srgb, var(--cf-accent) 30%, transparent);
+    border-radius: 999px;
+}
+
+/* Kosong / diciutkan: panel menjadi bar tipis agar tidak menyita layar */
+.cf .sakti[data-state="empty"] .sakti-table-wrap,
+.cf .sakti[data-state="loading"] .sakti-table-wrap,
+.cf .sakti[data-state="error"] .sakti-table-wrap,
+.cf .sakti[data-collapsed="true"] .sakti-table-wrap { display: none; }
+.cf .sakti[data-state="empty"] .sakti-meta,
+.cf .sakti[data-collapsed="true"] .sakti-meta { padding-bottom: 12px; }
+.cf .sakti[data-state="empty"] .sakti-collapse { display: none; }
+
+.sakti-table-wrap {
+    position: relative; z-index: 1;
+    max-height: min(46vh, 430px);
+    border-top: 1px solid var(--cf-border);
+    scrollbar-width: thin;
+}
+.cf .sakti-table tbody td { padding: 11px 14px; }
+.cf .sakti-row:hover td { background: color-mix(in srgb, var(--cf-accent) 6%, #fff); }
+.cf .sakti-row:hover td:first-child { box-shadow: inset 3px 0 0 var(--cf-accent); }
+.cf .sakti-row.is-new td { animation: sakti-row-flash 1.8s ease 2; box-shadow: none; }
+.cf .sakti-row.is-new td:first-child { box-shadow: inset 3px 0 0 var(--cf-accent); }
+@keyframes sakti-row-flash { 0%, 100% { background: transparent; } 40% { background: color-mix(in srgb, var(--cf-accent) 18%, #fff); } }
+.cf .sakti-detail-row td { padding: 0 14px 12px 58px; background: var(--cf-surface-2); }
+.cf .sakti-detail-row[hidden] { display: none; }
+.sakti-nowrap { white-space: nowrap; font-family: var(--cf-mono); font-size: 0.8rem; }
+
+.sakti-no { display: flex; align-items: center; gap: 8px; }
+.sakti-no strong { font-family: var(--cf-mono); font-size: 0.84rem; color: var(--cf-text); }
+.sakti-new {
+    padding: 2px 7px;
+    font: 800 0.6rem/1.3 var(--cf-mono);
+    letter-spacing: 0.1em;
+    color: #fff;
+    background: linear-gradient(135deg, var(--cf-accent-2), var(--cf-accent));
+    border-radius: 999px;
+}
+.sakti-sub { margin-top: 2px; font-size: 0.74rem; color: var(--cf-muted); }
+
+.sakti-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sakti-person strong { font-weight: 600; color: var(--cf-text); }
+.sakti-avatar {
+    display: grid; place-items: center; flex: none;
+    width: 34px; height: 34px;
+    font: 800 0.74rem/1 var(--cf-mono);
+    color: #fff;
+    background: linear-gradient(135deg, var(--cf-accent-2), var(--cf-accent));
+    border-radius: 11px;
+}
+
+.sakti-route {
+    --r: var(--cf-muted);
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 11px;
+    font-size: 0.78rem; font-weight: 700;
+    color: var(--r);
+    background: color-mix(in srgb, var(--r) 10%, #fff);
+    border: 1px solid color-mix(in srgb, var(--r) 30%, transparent);
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.sakti-route i { font-style: normal; font-weight: 800; }
+.sakti-route--in { --r: var(--cf-in); }
+.sakti-route--out { --r: var(--cf-out); }
+.sakti-route--temp { --r: var(--cf-temp); }
+
+.sakti-amount { font: 800 0.98rem/1.2 var(--cf-mono); color: var(--cf-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sakti-toggle {
+    margin-top: 4px; padding: 2px 0;
+    font: 600 0.72rem/1.2 inherit;
+    color: var(--cf-accent);
+    background: transparent; border: 0; cursor: pointer;
+}
+.sakti-toggle span { display: inline-block; transition: transform 0.15s; }
+.sakti-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
+.sakti-toggle:hover { text-decoration: underline; }
+
+.sakti-action {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 38px; padding: 0 16px;
+    font: 700 0.84rem/1 inherit;
+    color: #fff;
+    background: linear-gradient(135deg, var(--cf-accent-2), var(--cf-accent));
+    border: 0; border-radius: 11px; cursor: pointer;
+    box-shadow: 0 10px 20px -10px var(--cf-accent);
+    transition: transform 0.12s ease, filter 0.15s, box-shadow 0.15s;
+}
+.sakti-action span { font-size: 0.7rem; }
+.sakti-action:hover { transform: translateY(-1px); filter: brightness(1.07); box-shadow: 0 14px 24px -10px var(--cf-accent); }
+.sakti-action:active { transform: scale(0.96); }
+.sakti-action:focus-visible { outline: none; box-shadow: var(--cf-ring); }
+
+.sakti-items { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.sakti-items li {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 6px 10px;
+    font-size: 0.8rem; color: var(--cf-body);
+    background: var(--cf-surface);
+    border: 1px solid var(--cf-border);
+    border-radius: 9px;
+}
+.sakti-items li b { font: 700 0.76rem/1 var(--cf-mono); color: var(--cf-accent); white-space: nowrap; }
+
+/* Dialog konfirmasi */
+.sakti-confirm-amount {
+    display: flex; flex-direction: column; gap: 4px;
+    padding: 16px 18px; margin-bottom: 16px;
+    background: var(--cf-accent-soft);
+    border: 1px dashed color-mix(in srgb, var(--cf-accent) 40%, transparent);
+    border-radius: 16px;
+}
+.sakti-confirm-amount small { font: 700 0.64rem/1 var(--cf-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cf-muted); }
+.sakti-confirm-amount strong { font: 800 clamp(1.6rem, 4vw, 2.2rem)/1.1 var(--cf-mono); letter-spacing: -0.02em; color: var(--cf-accent); }
+.sakti-confirm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; margin: 0 0 16px; }
+.sakti-confirm-grid dt { font: 700 0.62rem/1 var(--cf-mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--cf-muted); }
+.sakti-confirm-grid dd { margin: 5px 0 0; font-weight: 600; color: var(--cf-text); word-break: break-word; }
+.sakti-confirm-route {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 12px 14px; margin-bottom: 16px;
+    font-size: 0.84rem; color: var(--cf-muted);
+    background: var(--cf-surface-2);
+    border: 1px solid var(--cf-border);
+    border-radius: 14px;
+}
+.sakti-confirm-items-wrap h3 { margin: 0 0 8px; font-size: 0.86rem; color: var(--cf-text); }
+.sakti-confirm-error {
+    margin: 14px 0 0; padding: 10px 14px;
+    font-size: 0.86rem; font-weight: 600;
+    color: var(--cf-out);
+    background: var(--cf-out-soft);
+    border: 1px solid color-mix(in srgb, var(--cf-out) 30%, transparent);
+    border-radius: 12px;
+}
+.sakti-dialog { width: min(560px, calc(100vw - 24px)); }
+@media (max-width: 560px) { .sakti-confirm-grid { grid-template-columns: 1fr; } .sakti-search { width: 100%; } }
+
 @media (max-width: 720px) {
     .cf-command { position: static; }
     .cf-quick { flex: 1 1 100%; }
@@ -1007,154 +1236,4 @@ body:has(dialog.cf-dialog[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
     .cf *, .cf *::before, .cf *::after, dialog.cf-dialog[open] { animation: none !important; transition: none !important; }
-}
-
-
-
-/* ==========================================================================
-   Antrean SAKTI di halaman Cashflow
-   ========================================================================== */
-
-.cf-panel--sakti
-{
-    --cf-accent: #0f766e;
-    --cf-accent-2: #14b8a6;
-    --cf-accent-soft: rgba(20, 184, 166, 0.1);
-}
-
-.sakti-inline
-{
-    display: grid;
-    gap: 1rem;
-}
-
-.sakti-inline__header
-{
-    flex-wrap: wrap;
-}
-
-.sakti-inline__toolbar
-{
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-}
-
-.sakti-inline__hint,
-.sakti-inline__updated
-{
-    color: var(--cf-muted);
-    font-size: 0.8rem;
-}
-
-.sakti-inline__table-wrap
-{
-    overflow-x: auto;
-}
-
-.sakti-inline__table
-{
-    width: 100%;
-    min-width: 760px;
-}
-
-.sakti-inline__table th,
-.sakti-inline__table td
-{
-    vertical-align: middle;
-}
-
-.sakti-inline__table th:last-child,
-.sakti-inline__table td:last-child
-{
-    white-space: nowrap;
-    text-align: right;
-}
-
-.sakti-inline__detail
-{
-    margin-top: 0.25rem;
-    color: var(--cf-muted);
-    font-size: 0.78rem;
-    line-height: 1.5;
-}
-
-.sakti-inline__method
-{
-    display: inline-flex;
-    padding: 0.3rem 0.6rem;
-    border-radius: 999px;
-    background: var(--cf-accent-soft);
-    color: var(--cf-accent);
-    font-size: 0.78rem;
-    font-weight: 700;
-}
-
-.sakti-inline__action
-{
-    border: 0;
-    border-radius: 0.5rem;
-    padding: 0.6rem 0.8rem;
-    background: var(--cf-accent);
-    color: #ffffff;
-    font-size: 0.8rem;
-    font-weight: 700;
-    cursor: pointer;
-}
-
-.sakti-inline__action:disabled
-{
-    opacity: 0.6;
-    cursor: wait;
-}
-
-.sakti-inline__toast
-{
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    padding: 0.8rem 1rem;
-    border: 1px solid rgba(5, 150, 105, 0.25);
-    border-radius: 0.75rem;
-    background: #ecfdf5;
-    color: #065f46;
-    font-size: 0.9rem;
-    font-weight: 600;
-}
-
-.sakti-inline__toast[hidden]
-{
-    display: none;
-}
-
-.sakti-inline__toast-icon
-{
-    color: #059669;
-    font-size: 0.65rem;
-}
-
-.sakti-inline__toast button
-{
-    margin-left: auto;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font-size: 1.25rem;
-    line-height: 1;
-    cursor: pointer;
-}
-
-@media (max-width: 720px)
-{
-    .sakti-inline__toolbar
-    {
-        width: 100%;
-        justify-content: space-between;
-    }
-
-    .sakti-inline__hint
-    {
-        flex: 1 1 100%;
-    }
 }
