@@ -71,14 +71,6 @@ class SaktiDisbursementController extends Controller
             );
         }
 
-        if ((int) $payload['approved_amount'] > (int) $payload['amount_total']) {
-            return $this->errorResponse(
-                422,
-                4220,
-                'Nominal persetujuan tidak boleh melebihi nominal pengajuan.'
-            );
-        }
-
         $client = $request->attributes->get('api_client');
         $clientId = is_object($client) ? (string) ($client->client_id ?? '') : '';
 
@@ -107,7 +99,7 @@ class SaktiDisbursementController extends Controller
                 $employeeNumber = trim((string) $details[0]['no_pegawai']);
                 $createdBy = DB::connection('db_200')
                     ->table('users')
-                    ->where('no_pegawai', $employeeNumber)
+                    ->whereRaw('TRIM(CAST(no_pegawai AS CHAR)) = ?', [$employeeNumber])
                     ->value('id');
 
                 if (! $createdBy) {
