@@ -41,7 +41,8 @@ class SaktiDisbursementController extends Controller
             'details.*.no_pegawai' => ['required', 'string', 'max:50'],
         ]);
 
-        if ($validator->fails()) {
+        if ($validator->fails())
+        {
             return $this->errorResponse(422, 4220, $validator->errors()->first());
         }
 
@@ -58,7 +59,8 @@ class SaktiDisbursementController extends Controller
             ->unique()
             ->values();
 
-        if ($unitCodes->count() !== 1 || $unitCodes->first() === '') {
+        if ($unitCodes->count() !== 1 || $unitCodes->first() === '')
+        {
             return $this->errorResponse(
                 422,
                 4220,
@@ -66,7 +68,8 @@ class SaktiDisbursementController extends Controller
             );
         }
 
-        if ($employeeNumbers->count() !== 1 || $employeeNumbers->first() === '') {
+        if ($employeeNumbers->count() !== 1 || $employeeNumbers->first() === '')
+        {
             return $this->errorResponse(
                 422,
                 4220,
@@ -78,7 +81,8 @@ class SaktiDisbursementController extends Controller
             fn (array $detail): int => (int) $detail['qty'] * (int) $detail['price_suggestion']
         );
 
-        if ($computedAmount !== (int) $payload['amount_total']) {
+        if ($computedAmount !== (int) $payload['amount_total'])
+        {
             return $this->errorResponse(
                 422,
                 4220,
@@ -89,13 +93,15 @@ class SaktiDisbursementController extends Controller
         $client = $request->attributes->get('api_client');
         $clientId = is_object($client) ? (string) ($client->client_id ?? '') : '';
 
-        if ($clientId === '') {
+        if ($clientId === '')
+        {
             return $this->errorResponse(401, 4010, 'Identitas client tidak tersedia.');
         }
 
         $employeeNumber = $employeeNumbers->first();
 
-        try {
+        try
+        {
             $result = DB::connection('db_200')->transaction(function () use (
                 $payload,
                 $details,
@@ -109,7 +115,8 @@ class SaktiDisbursementController extends Controller
                     ->where('transaction_id', $payload['transaction_id'])
                     ->first();
 
-                if ($existing) {
+                if ($existing)
+                {
                     return [
                         'duplicate' => true,
                         'temporary_id' => $existing->temporary_id ? (int) $existing->temporary_id : null,
@@ -122,7 +129,8 @@ class SaktiDisbursementController extends Controller
                     ->whereRaw('TRIM(CAST(no_pegawai AS CHAR)) = ?', [$employeeNumber])
                     ->value('nama_pegawai');
 
-                if (! $employeeName) {
+                if (! $employeeName)
+                {
                     throw new RuntimeException(
                         'Pegawai dengan nomor '.$employeeNumber.' tidak ditemukan pada database SIKEU.'
                     );
@@ -179,14 +187,16 @@ class SaktiDisbursementController extends Controller
                     : 'Persetujuan SAKTI berhasil disimpan pada antrean temporary.',
                 'data' => $result,
             ], $result['duplicate'] ? 200 : 201);
-        } catch (QueryException $exception) {
+        } catch (QueryException $exception)
+        {
             $existing = DB::connection('db_200')
                 ->table('sakti_disbursement_receipts')
                 ->where('client_id', $clientId)
                 ->where('transaction_id', $payload['transaction_id'])
                 ->first();
 
-            if ($existing) {
+            if ($existing)
+            {
                 return response()->json([
                     'status' => true,
                     'response_code' => 2000,
@@ -202,7 +212,8 @@ class SaktiDisbursementController extends Controller
             report($exception);
 
             return $this->errorResponse(500, 5000, 'Gagal menyimpan informasi persetujuan SAKTI.');
-        } catch (Throwable $exception) {
+        } catch (Throwable $exception)
+        {
             report($exception);
 
             return $this->errorResponse(422, 4220, $exception->getMessage());
