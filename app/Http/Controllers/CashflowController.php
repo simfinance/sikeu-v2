@@ -995,6 +995,60 @@ class CashflowController extends Controller
         }
     }
 
+    public function cashtempReportHistory(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+        ]);
+
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        $cashtemp = Cashtemp::query()
+            ->where('id', $validated['id'])
+            ->where('is_deleted', 0)
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
+                $query->where('kode_unit', $kodeUnit);
+            })
+            ->firstOrFail();
+
+        $reports = ReportCashtemp::query()
+            ->where('id_cashtemp', $cashtemp->id)
+            ->where('is_deleted', 0)
+            ->orderByDesc('tanggal_report')
+            ->orderByDesc('id')
+            ->get();
+
+        $userNames = DB::connection('db_200')
+            ->table('users')
+            ->whereIn('id', $reports->pluck('created_by')->filter()->unique())
+            ->pluck('nama', 'id');
+
+        $history = $reports->map(function (ReportCashtemp $report) use ($userNames): array
+        {
+            $tanggal = $report->tanggal_report ?? $report->created_at;
+
+            return [
+                'id' => $report->id,
+                'tanggal' => $tanggal ? date('Y-m-d', strtotime((string) $tanggal)) : '-',
+                'tanggal_format' => $tanggal ? date('d/m/Y', strtotime((string) $tanggal)) : '-',
+                'pelapor' => $report->pelapor,
+                'keterangan' => $report->keterangan,
+                'nominal' => (float) $report->nominal,
+                'diterima_oleh' => $userNames->get($report->created_by, '-'),
+            ];
+        })->values();
+
+        $nominalReported = (float) $reports->sum('nominal');
+        $sisa = round((float) $cashtemp->nominal - $nominalReported, 2);
+
+        return response()->json([
+            'data' => $history,
+            'nominal_report' => $nominalReported,
+            'sisa' => max(0, $sisa),
+        ]);
+    }
+
     public function cashtempAccept(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -1022,7 +1076,15 @@ class CashflowController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                abort_if((int) $cashtemp->status === 1, 422, 'Transaksi kas sementara sudah selesai dilaporkan.');
+                $nominalReported = (float) ReportCashtemp::query()
+                    ->where('id_cashtemp', $cashtemp->id)
+                    ->where('is_deleted', 0)
+                    ->sum('nominal');
+                $nominalRemaining = round((float) $cashtemp->nominal - $nominalReported, 2);
+                $nominalReport = round((float) $validated['nominal_report'], 2);
+
+                abort_if($nominalRemaining <= 0, 422, 'Kas sementara ini sudah tidak memiliki sisa bon.');
+                abort_if($nominalReport > $nominalRemaining, 422, 'Nominal laporan melebihi sisa bon yang belum dilaporkan.');
 
                 $saldoAwal = DB::connection('db_200')
                     ->table('saldo_awal')
@@ -1034,22 +1096,7 @@ class CashflowController extends Controller
                 abort_if(! $saldoAwal, 422, 'Saldo kas awal kasir belum tersedia.');
 
                 $nominalOld = (float) $saldoAwal->nominal_kas;
-                $nominalReported = (float) ReportCashtemp::query()
-                    ->where('id_cashtemp', $cashtemp->id)
-                    ->sum('nominal');
-                $nominalRemaining = round((float) $cashtemp->nominal - $nominalReported, 2);
-                $nominalReport = (float) $validated['nominal_report'];
-
-                abort_if($nominalRemaining <= 0, 422, 'Kas sementara ini sudah tidak memiliki sisa bon.');
-                abort_if(
-                    round($nominalReport, 2) > $nominalRemaining,
-                    422,
-                    'Nominal laporan melebihi sisa bon yang belum dilaporkan.'
-                );
-
-                $nominalReportedNew = round($nominalReported + $nominalReport, 2);
                 $nominalNew = $nominalOld + $nominalReport;
-                $status = $nominalReportedNew >= (float) $cashtemp->nominal ? 1 : 0;
 
                 DB::connection('db_200')
                     ->table('saldo_awal')
@@ -1061,14 +1108,18 @@ class CashflowController extends Controller
 
                 ReportCashtemp::query()->create([
                     'id_cashtemp' => $cashtemp->id,
+                    'tanggal_report' => $validated['tanggal_report'],
                     'pelapor' => $validated['pelapor'],
                     'keterangan' => $validated['keterangan'] ?? null,
-                    'nominal' => $validated['nominal_report'],
+                    'nominal' => $nominalReport,
                     'created_by' => $sourceUser->id,
+                    'saldo_awal_id' => $saldoAwal->id,
+                    'is_deleted' => 0,
                 ]);
 
+                $nominalReportedNew = round($nominalReported + $nominalReport, 2);
                 $cashtemp->update([
-                    'status' => $status,
+                    'status' => $nominalReportedNew >= (float) $cashtemp->nominal ? 1 : 0,
                     'updated_by' => $sourceUser->id,
                 ]);
 
@@ -1076,14 +1127,14 @@ class CashflowController extends Controller
                     'type' => 'cashtemp',
                     'id_transaksi' => $cashtemp->id,
                     'author' => $sourceUser->id,
-                    'activity' => 'Menerima laporan kas sementara dari '.$validated['pelapor'].' pada '.date('d/m/Y', strtotime($validated['tanggal_report'])).' dengan nominal '.number_format((float) $validated['nominal_report']),
+                    'activity' => 'Menerima laporan kas sementara dari '.$validated['pelapor'].' pada '.date('d/m/Y', strtotime($validated['tanggal_report'])).' dengan nominal '.number_format($nominalReport),
                 ]);
 
                 LogCashTransaction::query()->create([
                     'type' => 'saldo_awal',
                     'id_transaksi' => $saldoAwal->id,
                     'author' => $sourceUser->id,
-                    'activity' => 'Saldo awal kasbon bertambah dari penerimaan laporan kas sementara. Saldo lama: '.number_format($nominalOld).' => saldo baru: '.number_format($nominalNew),
+                    'activity' => 'Saldo awal kasir bertambah dari laporan kas sementara. Saldo lama: '.number_format($nominalOld).' => saldo baru: '.number_format($nominalNew),
                 ]);
             });
 
@@ -1101,6 +1152,225 @@ class CashflowController extends Controller
                 'status' => 'error',
                 'title' => 'Proses Gagal',
                 'message' => 'Laporan kas sementara belum berhasil diterima.',
+            ], 422);
+        }
+    }
+
+    public function cashtempReportUpdate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+            'tanggal_report' => ['required', 'date'],
+            'nominal_report' => ['required', 'numeric', 'min:0.01'],
+            'pelapor' => ['required', 'string', 'max:255'],
+            'keterangan' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        try
+        {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            {
+                $report = ReportCashtemp::query()
+                    ->where('id', $validated['id'])
+                    ->where('is_deleted', 0)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $cashtemp = Cashtemp::query()
+                    ->where('id', $report->id_cashtemp)
+                    ->where('is_deleted', 0)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $nominalOldReport = (float) $report->nominal;
+                $nominalNewReport = round((float) $validated['nominal_report'], 2);
+                $nominalOtherReports = (float) ReportCashtemp::query()
+                    ->where('id_cashtemp', $cashtemp->id)
+                    ->where('is_deleted', 0)
+                    ->where('id', '<>', $report->id)
+                    ->sum('nominal');
+                $nominalRemaining = round((float) $cashtemp->nominal - $nominalOtherReports, 2);
+
+                abort_if($nominalNewReport > $nominalRemaining, 422, 'Nominal laporan melebihi sisa bon setelah memperhitungkan riwayat lainnya.');
+
+                $saldoAwal = DB::connection('db_200')
+                    ->table('saldo_awal')
+                    ->where('id', $report->saldo_awal_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $saldoAwal)
+                {
+                    $saldoAwal = DB::connection('db_200')
+                        ->table('saldo_awal')
+                        ->where('kasir', $report->created_by)
+                        ->orderByDesc('tanggal')
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                abort_if(! $saldoAwal, 422, 'Saldo kasir untuk laporan ini tidak ditemukan.');
+
+                $nominalOldBalance = (float) $saldoAwal->nominal_kas;
+                $nominalNewBalance = $nominalOldBalance - $nominalOldReport + $nominalNewReport;
+
+                DB::connection('db_200')
+                    ->table('saldo_awal')
+                    ->where('id', $saldoAwal->id)
+                    ->update([
+                        'nominal_kas' => $nominalNewBalance,
+                        'updated_at' => now(),
+                    ]);
+
+                $report->update([
+                    'tanggal_report' => $validated['tanggal_report'],
+                    'pelapor' => $validated['pelapor'],
+                    'keterangan' => $validated['keterangan'] ?? null,
+                    'nominal' => $nominalNewReport,
+                    'updated_by' => $sourceUser->id,
+                    'saldo_awal_id' => $saldoAwal->id,
+                ]);
+
+                $nominalReported = (float) ReportCashtemp::query()
+                    ->where('id_cashtemp', $cashtemp->id)
+                    ->where('is_deleted', 0)
+                    ->sum('nominal');
+
+                $cashtemp->update([
+                    'status' => $nominalReported >= (float) $cashtemp->nominal ? 1 : 0,
+                    'updated_by' => $sourceUser->id,
+                ]);
+
+                LogCashTransaction::query()->create([
+                    'type' => 'cashtemp',
+                    'id_transaksi' => $cashtemp->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Mengubah riwayat laporan kas sementara #'.$report->id.'. Nominal: '.number_format($nominalOldReport).' => '.number_format($nominalNewReport),
+                ]);
+            });
+
+            return response()->json([
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Riwayat laporan berhasil diperbarui.',
+            ]);
+        }
+        catch (Throwable $exception)
+        {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => 'Riwayat laporan belum berhasil diperbarui.',
+            ], 422);
+        }
+    }
+
+    public function cashtempReportDelete(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'integer'],
+        ]);
+
+        $sourceUser = $this->sourceUser();
+        $kodeUnit = $this->cashflowUnitFilter(null);
+
+        try
+        {
+            DB::connection('db_200')->transaction(function () use ($validated, $sourceUser, $kodeUnit)
+            {
+                $report = ReportCashtemp::query()
+                    ->where('id', $validated['id'])
+                    ->where('is_deleted', 0)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $cashtemp = Cashtemp::query()
+                    ->where('id', $report->id_cashtemp)
+                    ->where('is_deleted', 0)
+                    ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+                    {
+                        $query->where('kode_unit', $kodeUnit);
+                    })
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $saldoAwal = DB::connection('db_200')
+                    ->table('saldo_awal')
+                    ->where('id', $report->saldo_awal_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $saldoAwal)
+                {
+                    $saldoAwal = DB::connection('db_200')
+                        ->table('saldo_awal')
+                        ->where('kasir', $report->created_by)
+                        ->orderByDesc('tanggal')
+                        ->lockForUpdate()
+                        ->first();
+                }
+
+                abort_if(! $saldoAwal, 422, 'Saldo kasir untuk laporan ini tidak ditemukan.');
+
+                $nominalOldBalance = (float) $saldoAwal->nominal_kas;
+                $nominalNewBalance = $nominalOldBalance - (float) $report->nominal;
+
+                DB::connection('db_200')
+                    ->table('saldo_awal')
+                    ->where('id', $saldoAwal->id)
+                    ->update([
+                        'nominal_kas' => $nominalNewBalance,
+                        'updated_at' => now(),
+                    ]);
+
+                $report->update([
+                    'is_deleted' => 1,
+                    'deleted_by' => $sourceUser->id,
+                    'deleted_at' => now(),
+                    'updated_by' => $sourceUser->id,
+                ]);
+
+                $nominalReported = (float) ReportCashtemp::query()
+                    ->where('id_cashtemp', $cashtemp->id)
+                    ->where('is_deleted', 0)
+                    ->sum('nominal');
+
+                $cashtemp->update([
+                    'status' => $nominalReported >= (float) $cashtemp->nominal ? 1 : 0,
+                    'updated_by' => $sourceUser->id,
+                ]);
+
+                LogCashTransaction::query()->create([
+                    'type' => 'cashtemp',
+                    'id_transaksi' => $cashtemp->id,
+                    'author' => $sourceUser->id,
+                    'activity' => 'Menghapus riwayat laporan kas sementara #'.$report->id.' dengan nominal '.number_format((float) $report->nominal),
+                ]);
+            });
+
+            return response()->json([
+                'status' => 'success',
+                'title' => 'Proses Sukses',
+                'message' => 'Riwayat laporan berhasil dihapus.',
+            ]);
+        }
+        catch (Throwable $exception)
+        {
+            report($exception);
+
+            return response()->json([
+                'status' => 'error',
+                'title' => 'Proses Gagal',
+                'message' => 'Riwayat laporan belum berhasil dihapus.',
             ], 422);
         }
     }
