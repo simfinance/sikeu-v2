@@ -45,7 +45,11 @@ class SaktiDisbursementQueueController extends Controller
                     'no_pegawai' => $row->no_pegawai,
                     'kode_unit' => $row->kode_unit,
                     'disbursement_method' => $row->disbursement_method,
-                    'destination' => strtoupper((string) $row->disbursement_type) === 'CASHOUT' ? 'BKK' : 'Kas Sementara',
+                    'destination' => match (strtoupper((string) $row->disbursement_type)) {
+                        'CASHOUT' => 'BKK',
+                        'KBS' => 'Kas Sementara',
+                        default => 'Jenis pencairan tidak valid',
+                    },
                     'approved_amount' => (int) $row->approved_amount,
                     'approved_amount_format' => number_format((int) $row->approved_amount),
                     'details' => $row->payload['details'] ?? [],
@@ -88,7 +92,15 @@ class SaktiDisbursementQueueController extends Controller
                 abort_if(empty($details), 422, 'Detail pengajuan SAKTI tidak tersedia.');
 
                 $tanggal = $temporary->approved_at->toDateString();
-                $destination = strtoupper((string) $temporary->disbursement_type) === 'CASHOUT'
+                $disbursementType = strtoupper(trim((string) $temporary->disbursement_type));
+
+                abort_unless(
+                    in_array($disbursementType, ['CASHOUT', 'KBS'], true),
+                    422,
+                    'Jenis pencairan SAKTI tidak valid. Transaksi tidak dapat diproses.'
+                );
+
+                $destination = $disbursementType === 'CASHOUT'
                     ? 'cashout'
                     : 'cashtemp';
 
