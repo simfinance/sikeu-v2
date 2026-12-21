@@ -71,7 +71,7 @@ class UserController extends Controller
             ->select(['id', 'user', 'nama', 'email', 'hp'])
             ->where(function ($query) use ($like): void {
                 $query->where('nama', 'like', $like)
-                    ->orWhere('user', 'like', $like)
+                    ->orWhere('username', 'like', $like)
                     ->orWhere('email', 'like', $like)
                     ->orWhere('hp', 'like', $like);
             })
@@ -81,7 +81,7 @@ class UserController extends Controller
             ->map(fn ($employee): array => [
                 'id'       => $employee->id,
                 'name'     => $employee->nama,
-                'username' => $employee->user,
+                'username' => $employee->username,
                 'email'    => $employee->email,
                 'phone'    => $employee->hp,
             ]);
