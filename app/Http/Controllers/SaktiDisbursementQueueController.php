@@ -46,15 +46,15 @@ class SaktiDisbursementQueueController extends Controller
                     'no_pegawai' => $row->no_pegawai,
                     'kode_unit' => $row->kode_unit,
                     'disbursement_method' => $row->disbursement_method,
-                    'destination' => match (strtoupper((string) $row->disbursement_type)) {
+                    'destination' => match (strtoupper(trim((string) $row->disbursement_type))) {
                         'CASHOUT' => 'BKK',
                         'KBS' => 'Kas Sementara',
                         default => 'Jenis pencairan tidak valid',
                     },
                     'approved_amount' => (int) $row->approved_amount,
                     'approved_amount_format' => number_format((int) $row->approved_amount),
-                    'notification_pending' => $row->status === 'PROCESSED' && $row->done_notified_at === null,
-                    'notification_error' => $row->done_notification_error,
+                    'notification_pending' => false,
+                    'notification_error' => null,
                     'details' => $row->payload['details'] ?? [],
                 ];
             })->values(),
@@ -260,24 +260,28 @@ class SaktiDisbursementQueueController extends Controller
             $temporary = SaktiDisbursementTemporary::query()->findOrFail($validated['id']);
             $notificationSent = $completionNotifier->send($temporary);
 
-            if (! $notificationSent)
-            {
-                return response()->json([
-                    'status' => false,
-                    'message' => 'Transaksi berhasil disimpan di SIKEU, tetapi notifikasi DONE ke SAKTI belum berhasil dikirim. Silakan ulangi pengiriman notifikasi dari antrean.',
-                    'data' => $result,
-                ], 502);
-            }
-
             $destinationLabel = $result['transaction_type'] === 'cashout'
                 ? 'BKK'
                 : 'Kas Sementara';
+
+            if (! $notificationSent)
+            {
+                return response()->json([
+                    'status' => true,
+                    'message' => $result['already_processed']
+                        ? 'Transaksi sudah tersimpan. Pengiriman notifikasi DONE ke SAKTI masih tertunda; transaksi tidak perlu diproses ulang.'
+                        : $destinationLabel.' berhasil disimpan. Pengiriman notifikasi DONE ke SAKTI masih tertunda; transaksi tidak perlu diproses ulang.',
+                    'notification_sent' => false,
+                    'data' => $result,
+                ]);
+            }
 
             return response()->json([
                 'status' => true,
                 'message' => $result['already_processed']
                     ? 'Notifikasi penyelesaian transaksi berhasil dikirim ulang ke SAKTI.'
                     : $destinationLabel.' berhasil disimpan dan status DONE berhasil dikirim ke SAKTI.',
+                'notification_sent' => true,
                 'data' => $result,
             ]);
         }
