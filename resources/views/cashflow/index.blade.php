@@ -1,9 +1,4 @@
 <x-layouts.app title="Cashflow" :subtitle="$subtitle">
-    <div class="cashflow-sakti-entry">
-        <a href="{{ route('cashflow.sakti.index') }}" class="cashin-button cashin-button-create">
-            Antrean Pengajuan SAKTI
-        </a>
-    </div>
     @push('styles')
         @vite('resources/css/pages/cashflow.css')
     @endpush
@@ -783,6 +778,8 @@
     ></div>
 
     <div class="cf">
+        @include('cashflow._sakti-inline-queue')
+
         {{-- ============ COMMAND BAR ============ --}}
         <div class="cf-command" role="toolbar" aria-label="Aksi cepat kasir">
             <div class="cf-command-info">
