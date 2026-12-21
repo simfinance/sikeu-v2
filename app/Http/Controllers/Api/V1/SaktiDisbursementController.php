@@ -93,18 +93,6 @@ class SaktiDisbursementController extends Controller
         }
 
         $employeeNumber = $employeeNumbers->first();
-        $employeeName = DB::connection('db_200')
-            ->table('data_karyawan')
-            ->whereRaw('TRIM(CAST(no_pegawai AS CHAR)) = ?', [$employeeNumber])
-            ->value('nama_pegawai');
-
-        if (! $employeeName) {
-            return $this->errorResponse(
-                422,
-                4220,
-                'Pegawai dengan nomor '.$employeeNumber.' tidak ditemukan pada database SIKEU.'
-            );
-        }
 
         try {
             $result = DB::connection('db_200')->transaction(function () use (
@@ -112,7 +100,6 @@ class SaktiDisbursementController extends Controller
                 $details,
                 $clientId,
                 $employeeNumber,
-                $employeeName,
                 $unitCodes
             ): array {
                 $existing = DB::connection('db_200')
@@ -127,6 +114,17 @@ class SaktiDisbursementController extends Controller
                         'temporary_id' => $existing->temporary_id ? (int) $existing->temporary_id : null,
                         'legacy_cashout_id' => $existing->cashout_id ? (int) $existing->cashout_id : null,
                     ];
+                }
+
+                $employeeName = DB::connection('db_200')
+                    ->table('data_karyawan')
+                    ->whereRaw('TRIM(CAST(no_pegawai AS CHAR)) = ?', [$employeeNumber])
+                    ->value('nama_pegawai');
+
+                if (! $employeeName) {
+                    throw new \\RuntimeException(
+                        'Pegawai dengan nomor '.$employeeNumber.' tidak ditemukan pada database SIKEU.'
+                    );
                 }
 
                 $temporary = SaktiDisbursementTemporary::query()->create([
