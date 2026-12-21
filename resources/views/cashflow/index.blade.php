@@ -1,5 +1,5 @@
 <x-layouts.app title="Cashflow" :subtitle="$subtitle">
-    <div class="cashflow-sakti-entry" style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+    <div class="cashflow-sakti-entry">
         <a href="{{ route('cashflow.sakti.index') }}" class="cashin-button cashin-button-create">
             Antrean Pengajuan SAKTI
         </a>
