@@ -139,7 +139,9 @@ class SaktiDisbursementQueueController extends Controller
                         'kode_unit' => $temporary->kode_unit,
                         'created_by' => $actor->id,
                     ]);
-                } else {
+                }
+                else
+                {
                     $lastInvoice = Cashtemp::query()
                         ->where('kode_unit', $temporary->kode_unit)
                         ->where('is_deleted', 0)
@@ -193,7 +195,8 @@ class SaktiDisbursementQueueController extends Controller
                     : 'Pengajuan berhasil diteruskan menjadi kas sementara.',
                 'data' => $result,
             ]);
-        } catch (Throwable $exception)
+        }
+        catch (Throwable $exception)
         {
             report($exception);
 
