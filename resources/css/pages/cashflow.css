@@ -1008,3 +1008,10 @@ body:has(dialog.cf-dialog[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .cf *, .cf *::before, .cf *::after, dialog.cf-dialog[open] { animation: none !important; transition: none !important; }
 }
+
+.cashflow-sakti-entry
+{
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 1rem;
+}

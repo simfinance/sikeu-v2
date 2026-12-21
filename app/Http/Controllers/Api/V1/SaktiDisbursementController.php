@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Cashout;
+use App\Models\SaktiDisbursementTemporary;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use RuntimeException;
 use Throwable;
 
 class SaktiDisbursementController extends Controller
@@ -26,7 +27,7 @@ class SaktiDisbursementController extends Controller
             'approved_at' => ['required', 'date'],
             'amount_total' => ['required', 'integer', 'min:1'],
             'approved_amount' => ['required', 'integer', 'min:1'],
-            'disbursement_method' => ['required', 'string', 'max:50'],
+            'disbursement_method' => ['required', 'string', 'in:TUNAI,TRANSFER'],
             'disbursement_type' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'details' => ['required', 'array', 'min:1', 'max:100'],
@@ -40,7 +41,8 @@ class SaktiDisbursementController extends Controller
             'details.*.no_pegawai' => ['required', 'string', 'max:50'],
         ]);
 
-        if ($validator->fails()) {
+        if ($validator->fails())
+        {
             return $this->errorResponse(422, 4220, $validator->errors()->first());
         }
 
@@ -51,7 +53,8 @@ class SaktiDisbursementController extends Controller
             ->unique()
             ->values();
 
-        if ($unitCodes->count() !== 1 || $unitCodes->first() === '') {
+        if ($unitCodes->count() !== 1 || $unitCodes->first() === '')
+        {
             return $this->errorResponse(
                 422,
                 4220,
@@ -63,7 +66,8 @@ class SaktiDisbursementController extends Controller
             fn (array $detail): int => (int) $detail['qty'] * (int) $detail['price_suggestion']
         );
 
-        if ($computedAmount !== (int) $payload['amount_total']) {
+        if ($computedAmount !== (int) $payload['amount_total'])
+        {
             return $this->errorResponse(
                 422,
                 4220,
@@ -74,91 +78,67 @@ class SaktiDisbursementController extends Controller
         $client = $request->attributes->get('api_client');
         $clientId = is_object($client) ? (string) ($client->client_id ?? '') : '';
 
-        if ($clientId === '') {
+        if ($clientId === '')
+        {
             return $this->errorResponse(401, 4010, 'Identitas client tidak tersedia.');
         }
 
-        try {
-            $result = DB::connection('db_200')->transaction(function () use ($payload, $details, $unitCodes, $clientId): array {
+        $employeeNumber = trim((string) $details[0]['no_pegawai']);
+
+        try
+        {
+            $result = DB::connection('db_200')->transaction(function () use (
+                $payload,
+                $details,
+                $clientId,
+                $employeeNumber,
+                $unitCodes
+            ): array
+            {
                 $existing = DB::connection('db_200')
                     ->table('sakti_disbursement_receipts')
                     ->where('client_id', $clientId)
                     ->where('transaction_id', $payload['transaction_id'])
                     ->first();
 
-                if ($existing) {
+                if ($existing)
+                {
                     return [
                         'duplicate' => true,
-                        'cashout_id' => (int) $existing->cashout_id,
+                        'temporary_id' => $existing->temporary_id ? (int) $existing->temporary_id : null,
+                        'legacy_cashout_id' => $existing->cashout_id ? (int) $existing->cashout_id : null,
                     ];
                 }
 
-                $approvedAt = Carbon::parse($payload['approved_at']);
-                $kodeUnit = $unitCodes->first();
-
-                $employeeNumber = trim((string) $details[0]['no_pegawai']);
-                $createdBy = DB::connection('db_200')
-                    ->table('users')
+                $employeeName = DB::connection('db_200')
+                    ->table('data_karyawan')
                     ->whereRaw('TRIM(CAST(no_pegawai AS CHAR)) = ?', [$employeeNumber])
-                    ->value('id');
+                    ->value('nama_pegawai');
 
-                if (! $createdBy) {
-                    throw new \RuntimeException(
-                        'Pengguna SIKEU dengan no_pegawai '.$employeeNumber.' tidak ditemukan.'
+                if (! $employeeName)
+                {
+                    throw new RuntimeException(
+                        'Pegawai dengan nomor '.$employeeNumber.' tidak ditemukan pada database SIKEU.'
                     );
                 }
 
-                $lastInvoice = Cashout::query()
-                    ->where('kode_unit', $kodeUnit)
-                    ->where('is_deleted', 0)
-                    ->whereMonth('tanggal', $approvedAt->month)
-                    ->whereYear('tanggal', $approvedAt->year)
-                    ->orderByDesc('kode_transaksi')
-                    ->lockForUpdate()
-                    ->value('kode_transaksi');
-
-                $sequence = $lastInvoice
-                    ? (int) substr((string) $lastInvoice, 1, 3) + 1
-                    : 1;
-
-                $kodeTransaksi = 'k'.sprintf('%03d', $sequence).$approvedAt->format('my');
-
-                $deskripsi = collect($details)->values()->map(function (array $detail, int $index): array {
-                    $number = $index + 1;
-                    $unitKerja = DB::connection('db_200')
-                        ->table('unit_rab')
-                        ->where('kode_bidang', trim((string) $detail['kode_unit']))
-                        ->value('id');
-
-                    $itemDescription = trim(
-                        (string) $detail['item'].' '.(string) ($detail['item_spesification'] ?? '')
-                    );
-
-                    return [
-                        'no_bukti_'.$number => (string) $detail['source_item_id'],
-                        'akun_'.$number => '',
-                        'deskripsi_'.$number => $itemDescription,
-                        'nominal_'.$number => (int) $detail['qty'] * (int) $detail['price_suggestion'],
-                        'unit_'.$number => $unitKerja ? (int) $unitKerja : null,
-                        'kode_unit_sakti_'.$number => (string) $detail['kode_unit'],
-                        'qty_'.$number => (int) $detail['qty'],
-                        'unit_name_'.$number => (string) $detail['unit_name'],
-                    ];
-                })->all();
-
-                $cashout = Cashout::query()->create([
-                    'kode_transaksi' => $kodeTransaksi,
-                    'token' => sha1($kodeTransaksi.now()->format('YmdHis').$payload['transaction_id']),
-                    'tanggal' => $approvedAt->toDateString(),
-                    'customer' => (string) $payload['request_number'],
-                    'nominal' => (int) $payload['approved_amount'],
-                    'keterangan' => trim(
-                        'Persetujuan SAKTI '.$payload['transaction_id'].'. '.(string) ($payload['notes'] ?? '')
-                    ),
-                    'deskripsi' => $deskripsi,
-                    'status' => 0,
-                    'kode_unit' => $kodeUnit,
-                    'created_by' => $createdBy,
+                $temporary = SaktiDisbursementTemporary::query()->create([
+                    'client_id' => $clientId,
+                    'transaction_id' => $payload['transaction_id'],
+                    'request_id' => $payload['request_id'],
+                    'request_number' => $payload['request_number'],
+                    'request_timestamp' => Carbon::parse($payload['request_timestamp']),
+                    'approved_at' => Carbon::parse($payload['approved_at']),
+                    'amount_total' => (int) $payload['amount_total'],
+                    'approved_amount' => (int) $payload['approved_amount'],
+                    'disbursement_method' => strtoupper((string) $payload['disbursement_method']),
+                    'disbursement_type' => $payload['disbursement_type'] ?? null,
+                    'notes' => $payload['notes'] ?? null,
+                    'no_pegawai' => $employeeNumber,
+                    'customer' => trim((string) $employeeName),
+                    'kode_unit' => $unitCodes->first(),
+                    'payload' => $payload,
+                    'status' => 'PENDING',
                 ]);
 
                 DB::connection('db_200')
@@ -166,7 +146,8 @@ class SaktiDisbursementController extends Controller
                     ->insert([
                         'client_id' => $clientId,
                         'transaction_id' => $payload['transaction_id'],
-                        'cashout_id' => $cashout->id,
+                        'cashout_id' => null,
+                        'temporary_id' => $temporary->id,
                         'payload' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                         'created_at' => now(),
                         'updated_at' => now(),
@@ -174,9 +155,13 @@ class SaktiDisbursementController extends Controller
 
                 return [
                     'duplicate' => false,
-                    'cashout_id' => (int) $cashout->id,
-                    'kode_transaksi' => (string) $cashout->kode_transaksi,
-                    'nominal' => (int) $cashout->nominal,
+                    'temporary_id' => (int) $temporary->id,
+                    'customer' => $temporary->customer,
+                    'disbursement_method' => $temporary->disbursement_method,
+                    'destination' => $temporary->disbursement_method === 'TUNAI'
+                        ? 'KAS_SEMENTARA'
+                        : 'BKK',
+                    'approved_amount' => (int) $temporary->approved_amount,
                 ];
             });
 
@@ -185,24 +170,28 @@ class SaktiDisbursementController extends Controller
                 'response_code' => $result['duplicate'] ? 2000 : 2010,
                 'message' => $result['duplicate']
                     ? 'Informasi persetujuan SAKTI sudah pernah diterima.'
-                    : 'Persetujuan SAKTI berhasil diterima sebagai draft BKK.',
+                    : 'Persetujuan SAKTI berhasil disimpan pada antrean temporary.',
                 'data' => $result,
             ], $result['duplicate'] ? 200 : 201);
-        } catch (QueryException $exception) {
+        }
+        catch (QueryException $exception)
+        {
             $existing = DB::connection('db_200')
                 ->table('sakti_disbursement_receipts')
                 ->where('client_id', $clientId)
                 ->where('transaction_id', $payload['transaction_id'])
                 ->first();
 
-            if ($existing) {
+            if ($existing)
+            {
                 return response()->json([
                     'status' => true,
                     'response_code' => 2000,
                     'message' => 'Informasi persetujuan SAKTI sudah pernah diterima.',
                     'data' => [
                         'duplicate' => true,
-                        'cashout_id' => (int) $existing->cashout_id,
+                        'temporary_id' => $existing->temporary_id ? (int) $existing->temporary_id : null,
+                        'legacy_cashout_id' => $existing->cashout_id ? (int) $existing->cashout_id : null,
                     ],
                 ]);
             }
@@ -210,7 +199,9 @@ class SaktiDisbursementController extends Controller
             report($exception);
 
             return $this->errorResponse(500, 5000, 'Gagal menyimpan informasi persetujuan SAKTI.');
-        } catch (Throwable $exception) {
+        }
+        catch (Throwable $exception)
+        {
             report($exception);
 
             return $this->errorResponse(422, 4220, $exception->getMessage());

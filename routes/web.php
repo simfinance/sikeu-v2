@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CashflowController;
+use App\Http\Controllers\SaktiDisbursementQueueController;
 use App\Http\Controllers\TokenController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Auth\LoginController;
@@ -83,6 +84,11 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
     Route::put('profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('profil/password', [ProfileController::class, 'password'])->middleware('throttle:6,1')->name('profile.password');
     Route::delete('profil/sesi', [ProfileController::class, 'endSessions'])->name('profile.sessions.destroy');
+
+    // Antrean persetujuan pencairan dari SAKTI
+    Route::get('cashflow/pengajuan-sakti', [SaktiDisbursementQueueController::class, 'index'])->name('cashflow.sakti.index');
+    Route::get('cashflow/pengajuan-sakti/data', [SaktiDisbursementQueueController::class, 'data'])->name('cashflow.sakti.data');
+    Route::post('cashflow/pengajuan-sakti/process', [SaktiDisbursementQueueController::class, 'process'])->name('cashflow.sakti.process');
 
     // Transaksi Masuk (BKM)
     Route::post('cashflow/data', [CashflowController::class, 'cashinData'])->name('cashflow.data');
