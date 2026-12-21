@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Cashout;
 use App\Models\Cashtemp;
 use App\Models\SaktiDisbursementTemporary;
+use App\Services\PushSaktiDisbursementCompleted;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -24,7 +25,15 @@ class SaktiDisbursementQueueController extends Controller
         $kodeUnit = $this->cashierUnit();
 
         $rows = SaktiDisbursementTemporary::query()
-            ->where('status', 'PENDING')
+            ->where(function ($query)
+            {
+                $query->where('status', 'PENDING')
+                    ->orWhere(function ($retryQuery)
+                    {
+                        $retryQuery->where('status', 'PROCESSED')
+                            ->whereNull('done_notified_at');
+                    });
+            })
             ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
             {
                 $query->where('kode_unit', $kodeUnit);
@@ -52,13 +61,18 @@ class SaktiDisbursementQueueController extends Controller
                     },
                     'approved_amount' => (int) $row->approved_amount,
                     'approved_amount_format' => number_format((int) $row->approved_amount),
+                    'notification_pending' => $row->status === 'PROCESSED' && $row->done_notified_at === null,
+                    'notification_error' => $row->done_notification_error,
                     'details' => $row->payload['details'] ?? [],
                 ];
             })->values(),
         ]);
     }
 
-    public function process(Request $request): JsonResponse
+    public function process(
+        Request $request,
+        PushSaktiDisbursementCompleted $completionNotifier
+    ): JsonResponse
     {
         $validated = $request->validate([
             'id' => ['required', 'integer'],
@@ -85,7 +99,23 @@ class SaktiDisbursementQueueController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                abort_if($temporary->status !== 'PENDING', 422, 'Pengajuan SAKTI sudah pernah diproses.');
+                if ($temporary->status === 'PROCESSED')
+                {
+                    return [
+                        'already_processed' => true,
+                        'transaction_type' => (string) $temporary->processed_type,
+                        'transaction_id' => (int) $temporary->processed_id,
+                        'kode_transaksi' => $this->processedTransactionCode($temporary),
+                    ];
+                }
+
+                abort_if($temporary->status !== 'PENDING', 422, 'Status pengajuan SAKTI tidak dapat diproses.');
+
+                abort_unless(
+                    strtoupper(trim((string) $temporary->disbursement_method)) === 'TUNAI',
+                    422,
+                    'Hanya pengajuan dengan metode TUNAI yang dapat diproses di SIKEU.'
+                );
 
                 $payload = $temporary->payload;
                 $details = $payload['details'] ?? [];
@@ -202,17 +232,34 @@ class SaktiDisbursementQueueController extends Controller
                 ]);
 
                 return [
+                    'already_processed' => false,
                     'transaction_type' => $destination,
                     'transaction_id' => $transaction->id,
                     'kode_transaksi' => $transaction->kode_transaksi,
                 ];
             });
 
+            $temporary = SaktiDisbursementTemporary::query()->findOrFail($validated['id']);
+            $notificationSent = $completionNotifier->send($temporary);
+
+            if (! $notificationSent)
+            {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Transaksi berhasil disimpan di SIKEU, tetapi notifikasi DONE ke SAKTI belum berhasil dikirim. Silakan ulangi pengiriman notifikasi dari antrean.',
+                    'data' => $result,
+                ], 502);
+            }
+
+            $destinationLabel = $result['transaction_type'] === 'cashout'
+                ? 'BKK'
+                : 'Kas Sementara';
+
             return response()->json([
                 'status' => true,
-                'message' => $result['transaction_type'] === 'cashout'
-                    ? 'Pengajuan berhasil diteruskan menjadi draft BKK.'
-                    : 'Pengajuan berhasil diteruskan menjadi kas sementara.',
+                'message' => $result['already_processed']
+                    ? 'Notifikasi penyelesaian transaksi berhasil dikirim ulang ke SAKTI.'
+                    : $destinationLabel.' berhasil disimpan dan status DONE berhasil dikirim ke SAKTI.',
                 'data' => $result,
             ]);
         }
@@ -225,6 +272,25 @@ class SaktiDisbursementQueueController extends Controller
                 'message' => $exception->getMessage(),
             ], 422);
         }
+    }
+
+    private function processedTransactionCode(SaktiDisbursementTemporary $temporary): string
+    {
+        if ($temporary->processed_type === 'cashout')
+        {
+            return (string) Cashout::query()
+                ->whereKey($temporary->processed_id)
+                ->value('kode_transaksi');
+        }
+
+        if ($temporary->processed_type === 'cashtemp')
+        {
+            return (string) Cashtemp::query()
+                ->whereKey($temporary->processed_id)
+                ->value('kode_transaksi');
+        }
+
+        return '-';
     }
 
     private function cashierUser(): object
