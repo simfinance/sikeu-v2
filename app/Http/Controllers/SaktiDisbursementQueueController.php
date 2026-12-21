@@ -45,7 +45,7 @@ class SaktiDisbursementQueueController extends Controller
                     'no_pegawai' => $row->no_pegawai,
                     'kode_unit' => $row->kode_unit,
                     'disbursement_method' => $row->disbursement_method,
-                    'destination' => $row->disbursement_method === 'TUNAI' ? 'Kas Sementara' : 'BKK',
+                    'destination' => strtoupper((string) $row->disbursement_type) === 'CASHOUT' ? 'BKK' : 'Kas Sementara',
                     'approved_amount' => (int) $row->approved_amount,
                     'approved_amount_format' => number_format((int) $row->approved_amount),
                     'details' => $row->payload['details'] ?? [],
@@ -88,9 +88,9 @@ class SaktiDisbursementQueueController extends Controller
                 abort_if(empty($details), 422, 'Detail pengajuan SAKTI tidak tersedia.');
 
                 $tanggal = $temporary->approved_at->toDateString();
-                $destination = $temporary->disbursement_method === 'TUNAI'
-                    ? 'cashtemp'
-                    : 'cashout';
+                $destination = strtoupper((string) $temporary->disbursement_type) === 'CASHOUT'
+                    ? 'cashout'
+                    : 'cashtemp';
 
                 if ($destination === 'cashout')
                 {
