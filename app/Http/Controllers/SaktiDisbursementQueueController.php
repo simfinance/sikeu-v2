@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Models\Cashout;
 use App\Models\Cashtemp;
 use App\Models\SaktiDisbursementTemporary;
@@ -35,7 +34,8 @@ class SaktiDisbursementQueueController extends Controller
             ->get();
 
         return response()->json([
-            'data' => $rows->map(function (SaktiDisbursementTemporary $row): array {
+            'data' => $rows->map(function (SaktiDisbursementTemporary $row): array
+            {
                 return [
                     'id' => $row->id,
                     'transaction_id' => $row->transaction_id,
@@ -102,7 +102,8 @@ class SaktiDisbursementQueueController extends Controller
 
                     $kodeTransaksi = 'k'.sprintf('%03d', $sequence).Carbon::parse($tanggal)->format('my');
 
-                    $deskripsi = collect($details)->values()->map(function (array $detail, int $index): array {
+                    $deskripsi = collect($details)->values()->map(function (array $detail, int $index): array
+                    {
                         $number = $index + 1;
                         $unitKerja = DB::connection('db_200')
                             ->table('unit_rab')
