@@ -63,11 +63,18 @@ class SaktiDisbursementQueueController extends Controller
         try
         {
             $actor = $this->cashierUser();
+            $isSuperAdmin = auth()->user()->isSuperAdmin();
 
-            $result = DB::connection('db_200')->transaction(function () use ($validated, $actor): array {
+            if (! $isSuperAdmin && blank($actor->kode_unit))
+            {
+                abort(403, 'Kode unit kasir belum tersedia.');
+            }
+
+            $result = DB::connection('db_200')->transaction(function () use ($validated, $actor, $isSuperAdmin): array
+            {
                 $temporary = SaktiDisbursementTemporary::query()
                     ->whereKey($validated['id'])
-                    ->when($actor->kode_unit !== null && $actor->kode_unit !== '', function ($query) use ($actor)
+                    ->when(! $isSuperAdmin, function ($query) use ($actor)
                     {
                         $query->where('kode_unit', $actor->kode_unit);
                     })
