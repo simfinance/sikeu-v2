@@ -923,31 +923,43 @@ async function loadCashtempReportHistory(id)
         },
     });
 
-    cashtempReportHistoryTotal.textContent = 'Total laporan: Rp ' + formatAmount(response.nominal_report);
-    document.querySelector('#cashtemp-report-balance').value = formatAmount(response.sisa);
+    const reports = Array.isArray(response.data) ? response.data : [];
+    const historyBody = document.querySelector('#cashtemp-report-history-body');
+    const historyTotal = document.querySelector('#cashtemp-report-history-total');
+    const balanceInput = document.querySelector('#cashtemp-report-balance');
+    const amountInput = document.querySelector('#cashtemp-report-amount');
+    const recordIdInput = document.querySelector('#cashtemp-report-record-id');
 
-    if (!document.querySelector('#cashtemp-report-record-id').value)
+    if (!historyBody || !historyTotal || !balanceInput || !amountInput || !recordIdInput)
     {
-        document.querySelector('#cashtemp-report-amount').value = response.sisa;
+        throw new Error('Bagian riwayat pelaporan belum tersedia. Muat ulang halaman lalu coba kembali.');
     }
 
-    if (!response.data.length)
+    historyTotal.textContent = 'Total laporan: Rp ' + formatAmount(response.nominal_report ?? 0);
+    balanceInput.value = formatAmount(response.sisa ?? 0);
+
+    if (!recordIdInput.value)
     {
-        cashtempReportHistoryBody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada riwayat pelaporan.</td></tr>';
+        amountInput.value = response.sisa ?? 0;
+    }
+
+    if (!reports.length)
+    {
+        historyBody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada riwayat pelaporan.</td></tr>';
 
         return;
     }
 
-    cashtempReportHistoryBody.innerHTML = response.data.map((report) => {
+    historyBody.innerHTML = reports.map((report) => {
         return '<tr>'
-            + '<td>' + report.tanggal_format + '</td>'
-            + '<td>' + escapeHtml(report.pelapor) + '</td>'
+            + '<td>' + escapeHtml(report.tanggal_format || '-') + '</td>'
+            + '<td>' + escapeHtml(report.pelapor || '-') + '</td>'
             + '<td>' + escapeHtml(report.keterangan || '-') + '</td>'
-            + '<td class="text-right">Rp ' + formatAmount(report.nominal) + '</td>'
-            + '<td>' + escapeHtml(report.diterima_oleh) + '</td>'
+            + '<td class="text-right">Rp ' + formatAmount(report.nominal ?? 0) + '</td>'
+            + '<td>' + escapeHtml(report.diterima_oleh || '-') + '</td>'
             + '<td><div class="flex gap-1">'
-            + '<button type="button" class="cashin-small-button" data-cashtemp-report-edit="' + report.id + '">Ubah</button>'
-            + '<button type="button" class="cashin-small-button cashin-small-button-muted" data-cashtemp-report-delete="' + report.id + '">Hapus</button>'
+            + '<button type="button" class="cashin-small-button" data-cashtemp-report-edit="' + Number(report.id) + '">Ubah</button>'
+            + '<button type="button" class="cashin-small-button cashin-small-button-muted" data-cashtemp-report-delete="' + Number(report.id) + '">Hapus</button>'
             + '</div></td>'
             + '</tr>';
     }).join('');
