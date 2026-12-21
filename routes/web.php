@@ -98,7 +98,10 @@ Route::middleware(['auth', EnsureUserIsActive::class, EnsureMenuAccess::class])-
     Route::post('cashflow/kas-sementara/submit', [CashflowController::class, 'cashtempSubmit'])->name('cashflow.cashtemp.submit');
     Route::post('cashflow/kas-sementara/detail', [CashflowController::class, 'cashtempDetail'])->name('cashflow.cashtemp.detail');
     Route::post('cashflow/kas-sementara/delete', [CashflowController::class, 'cashtempDelete'])->name('cashflow.cashtemp.delete');
+    Route::post('cashflow/kas-sementara/report-history', [CashflowController::class, 'cashtempReportHistory'])->name('cashflow.cashtemp.report-history');
     Route::post('cashflow/kas-sementara/accept', [CashflowController::class, 'cashtempAccept'])->name('cashflow.cashtemp.accept');
+    Route::post('cashflow/kas-sementara/report-update', [CashflowController::class, 'cashtempReportUpdate'])->name('cashflow.cashtemp.report-update');
+    Route::post('cashflow/kas-sementara/report-delete', [CashflowController::class, 'cashtempReportDelete'])->name('cashflow.cashtemp.report-delete');
     Route::get('cashflow/kas-sementara/{token}/print', [CashflowController::class, 'cashtempPrint'])->name('cashflow.cashtemp.print');
     Route::post('cashflow/customer/data', [CashflowController::class, 'customerData'])->name('cashflow.customer.data');
     Route::post('cashflow/customer', [CashflowController::class, 'customerSubmit'])->name('cashflow.customer.store');
