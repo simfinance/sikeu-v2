@@ -107,14 +107,24 @@ class SaktiDisbursementQueueController extends Controller
                         'Hanya pengajuan dengan metode TUNAI yang dapat mengirim notifikasi ke SAKTI.'
                     );
 
-                    $expectedProcessedType = strtoupper(trim((string) $temporary->disbursement_type)) === 'CASHOUT'
+                    $disbursementType = strtoupper(trim((string) $temporary->disbursement_type));
+
+                    abort_unless(
+                        in_array($disbursementType, ['CASHOUT', 'KBS'], true),
+                        422,
+                        'Jenis pencairan SAKTI tidak valid. Notifikasi tidak dapat dikirim.'
+                    );
+
+                    $expectedProcessedType = $disbursementType === 'CASHOUT'
                         ? 'cashout'
                         : 'cashtemp';
 
+                    $actualProcessedType = strtolower(trim((string) $temporary->processed_type));
+
                     abort_unless(
-                        $temporary->processed_type === $expectedProcessedType,
+                        $actualProcessedType === $expectedProcessedType,
                         422,
-                        'Tujuan transaksi SAKTI tidak sesuai dengan jenis pencairannya.'
+                        'Tujuan transaksi SAKTI tidak sesuai dengan jenis pencairannya. Tujuan tersimpan: '.$actualProcessedType.'. Tujuan seharusnya: '.$expectedProcessedType.'.'
                     );
 
                     return [
