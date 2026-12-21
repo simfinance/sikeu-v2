@@ -31,6 +31,8 @@ class SaktiDisbursementTemporary extends Model
         'processed_id',
         'processed_by',
         'processed_at',
+        'done_notified_at',
+        'done_notification_error',
     ];
 
     protected function casts(): array
@@ -39,6 +41,7 @@ class SaktiDisbursementTemporary extends Model
             'request_timestamp' => 'datetime',
             'approved_at' => 'datetime',
             'processed_at' => 'datetime',
+            'done_notified_at' => 'datetime',
             'payload' => 'array',
         ];
     }
