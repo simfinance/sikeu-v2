@@ -187,7 +187,8 @@ class SaktiDisbursementController extends Controller
                     : 'Persetujuan SAKTI berhasil disimpan pada antrean temporary.',
                 'data' => $result,
             ], $result['duplicate'] ? 200 : 201);
-        } catch (QueryException $exception)
+        }
+        catch (QueryException $exception)
         {
             $existing = DB::connection('db_200')
                 ->table('sakti_disbursement_receipts')
@@ -212,7 +213,8 @@ class SaktiDisbursementController extends Controller
             report($exception);
 
             return $this->errorResponse(500, 5000, 'Gagal menyimpan informasi persetujuan SAKTI.');
-        } catch (Throwable $exception)
+        }
+        catch (Throwable $exception)
         {
             report($exception);
 
