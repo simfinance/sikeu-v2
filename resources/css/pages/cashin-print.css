@@ -85,6 +85,10 @@ body {
     text-align: center;
 }
 
+.cashin-print-details th.text-right {
+    text-align: right;
+}
+
 .cashin-print-details th:first-child {
     width: 10%;
 }
