@@ -93,7 +93,7 @@ class CashflowController extends Controller
             ->get();
 
         $cashiers = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
             ->pluck('nama', 'id');
 
@@ -156,7 +156,7 @@ class CashflowController extends Controller
             ->get();
 
         $cashiers = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
             ->pluck('nama', 'id');
 
@@ -571,7 +571,7 @@ class CashflowController extends Controller
         }
 
         $cashier = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->where('id', $cashout->created_by)
             ->value('nama');
 
@@ -651,7 +651,7 @@ class CashflowController extends Controller
             ->get();
 
         $cashiers = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->whereIn('id', $rows->pluck('created_by')->filter()->unique())
             ->pluck('nama', 'id');
 
@@ -1405,7 +1405,7 @@ class CashflowController extends Controller
             : DB::connection('db_200')->table('data_karyawan')->where('no_pegawai', $cashtemp->customer)->value('nama_pegawai');
 
         $cashier = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->where('id', $cashtemp->created_by)
             ->value('nama');
 
@@ -1728,7 +1728,7 @@ $invoice = $cashin->kode_transaksi;
             ->firstOrFail();
 
         $cashier = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->where('id', $cashin->created_by)
             ->value('nama');
 
@@ -1861,7 +1861,7 @@ $invoice = $cashin->kode_transaksi;
     private function cashflowUnitOptions()
     {
         $userUnits = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->whereNotNull('kode_unit')
             ->where('kode_unit', '<>', '')
             ->distinct()
@@ -1899,23 +1899,18 @@ $invoice = $cashin->kode_transaksi;
         $username = mb_strtolower(trim((string) auth()->user()->username));
 
         $userId = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->whereRaw('LOWER(TRIM(user)) = ?', [$username])
             ->value('id');
 
-        if ($userId !== null)
+        if ($userId === null)
         {
-            return (int) $userId;
+            throw ValidationException::withMessages([
+                'kode_unit' => 'Data pegawai Anda belum ditemukan. Silakan hubungi administrator.',
+            ]);
         }
 
-        if (auth()->user()->isSuperAdmin())
-        {
-            return (int) auth()->id();
-        }
-
-        throw ValidationException::withMessages([
-            'kode_unit' => 'Data pegawai Anda belum ditemukan. Silakan hubungi administrator.',
-        ]);
+        return (int) $userId;
     }
 
     private function sourceUser(): object
@@ -1923,7 +1918,7 @@ $invoice = $cashin->kode_transaksi;
         $username = mb_strtolower(trim((string) auth()->user()->username));
 
         $user = DB::connection('db_200')
-            ->table('users')
+            ->table('users_simpia')
             ->whereRaw('LOWER(TRIM(user)) = ?', [$username])
             ->first([
                 'id',
