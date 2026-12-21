@@ -178,7 +178,8 @@
 
                         render(result.data || []);
                     }
-                    catch (error) {
+                    catch (error)
+                    {
                         body.innerHTML = '<tr><td colspan="7" class="sakti-queue__empty">' + escapeHtml(error.message) + '</td></tr>';
                     } finally {
                         refreshButton.disabled = false;
@@ -225,7 +226,8 @@
                         window.alert(result.message + ' Nomor transaksi: ' + result.data.kode_transaksi);
                         await load();
                     }
-                    catch (error) {
+                    catch (error)
+                    {
                         window.alert(error.message);
                         button.disabled = false;
                     }
