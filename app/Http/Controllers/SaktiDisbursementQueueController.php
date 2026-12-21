@@ -152,16 +152,6 @@ class SaktiDisbursementQueueController extends Controller
 
                     $kodeTransaksi = 'c'.sprintf('%03d', $sequence).Carbon::parse($tanggal)->format('my');
 
-                    $detailSummary = collect($details)->map(function (array $detail): string {
-                        $description = trim(
-                            (string) ($detail['item'] ?? '').' '.(string) ($detail['item_spesification'] ?? '')
-                        );
-
-                        $amount = (int) ($detail['qty'] ?? 0) * (int) ($detail['price_suggestion'] ?? 0);
-
-                        return $description.' (Rp '.number_format($amount).')';
-                    })->implode('; ');
-
                     $transaction = Cashtemp::query()->create([
                         'token' => strtoupper(sha1($kodeTransaksi.now()->format('YmdHis').$temporary->transaction_id)),
                         'kode_transaksi' => $kodeTransaksi,
@@ -170,8 +160,7 @@ class SaktiDisbursementQueueController extends Controller
                         'customer' => $temporary->no_pegawai,
                         'nominal' => (int) $temporary->approved_amount,
                         'keterangan' => trim(
-                            'Persetujuan SAKTI '.$temporary->transaction_id.'. '.
-                            (string) $temporary->notes.' '.$detailSummary
+                            'Persetujuan SAKTI '.$temporary->transaction_id.'. '.(string) $temporary->notes
                         ),
                         'status' => 0,
                         'kode_unit' => $temporary->kode_unit,
