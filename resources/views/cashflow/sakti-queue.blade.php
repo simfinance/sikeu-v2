@@ -154,7 +154,7 @@
                             '<td>' + escapeHtml(row.kode_unit) + '</td>' +
                             '<td><span class="sakti-queue__method">' + escapeHtml(row.destination) + '</span></td>' +
                             '<td>Rp ' + escapeHtml(row.approved_amount_format) + '<div class="sakti-queue__detail">' + details + '</div></td>' +
-                            '<td><button type="button" class="sakti-queue__action" data-process-id="' + Number(row.id) + '">Proses sesuai jalur</button></td>' +
+                            '<td><button type="button" class="sakti-queue__action" data-process-id="' + Number(row.id) + '">' + (row.notification_pending ? 'Kirim ulang notifikasi DONE' : 'Proses sesuai jalur') + '</button></td>' +
                             '</tr>';
                     }).join('');
                 };
@@ -176,7 +176,8 @@
                             throw new Error(result.message || 'Gagal memuat pengajuan.');
                         }
 
-                        render(result.data || []);
+                        window.saktiQueueRows = result.data || [];
+                        render(window.saktiQueueRows);
                     }
                     catch (error)
                     {
@@ -194,7 +195,10 @@
                         return;
                     }
 
-                    const confirmed = window.confirm('Teruskan pengajuan ke jalur yang telah ditentukan SAKTI?');
+                    const row = (window.saktiQueueRows || []).find((item) => Number(item.id) === Number(button.dataset.processId));
+                    const confirmed = window.confirm(row && row.notification_pending
+                        ? 'Kirim ulang notifikasi status DONE ke SAKTI?'
+                        : 'Teruskan pengajuan ke jalur yang telah ditentukan SAKTI?');
                     if (!confirmed)
                     {
                         return;
