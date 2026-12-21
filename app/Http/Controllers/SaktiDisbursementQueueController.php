@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\Cashout;
-use App\Models\CashoutDetail;
 use App\Models\Cashtemp;
 use App\Models\SaktiDisbursementTemporary;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +26,8 @@ class SaktiDisbursementQueueController extends Controller
 
         $rows = SaktiDisbursementTemporary::query()
             ->where('status', 'PENDING')
-            ->when($kodeUnit !== null, function ($query) use ($kodeUnit) {
+            ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
+            {
                 $query->where('kode_unit', $kodeUnit);
             })
             ->orderBy('approved_at')
@@ -60,13 +60,15 @@ class SaktiDisbursementQueueController extends Controller
             'id' => ['required', 'integer'],
         ]);
 
-        try {
+        try
+        {
             $actor = $this->cashierUser();
 
             $result = DB::connection('db_200')->transaction(function () use ($validated, $actor): array {
                 $temporary = SaktiDisbursementTemporary::query()
                     ->whereKey($validated['id'])
-                    ->when($actor->kode_unit !== null && $actor->kode_unit !== '', function ($query) use ($actor) {
+                    ->when($actor->kode_unit !== null && $actor->kode_unit !== '', function ($query) use ($actor)
+                    {
                         $query->where('kode_unit', $actor->kode_unit);
                     })
                     ->lockForUpdate()
@@ -83,7 +85,8 @@ class SaktiDisbursementQueueController extends Controller
                     ? 'cashtemp'
                     : 'cashout';
 
-                if ($destination === 'cashout') {
+                if ($destination === 'cashout')
+                {
                     $lastInvoice = Cashout::query()
                         ->where('kode_unit', $temporary->kode_unit)
                         ->where('is_deleted', 0)
@@ -190,7 +193,8 @@ class SaktiDisbursementQueueController extends Controller
                     : 'Pengajuan berhasil diteruskan menjadi kas sementara.',
                 'data' => $result,
             ]);
-        } catch (Throwable $exception) {
+        } catch (Throwable $exception)
+        {
             report($exception);
 
             return response()->json([
@@ -212,7 +216,8 @@ class SaktiDisbursementQueueController extends Controller
                 'kode_unit',
             ]);
 
-        if (! $user) {
+        if (! $user)
+        {
             abort(403, 'Data kasir tidak ditemukan pada database SIKEU.');
         }
 
@@ -223,7 +228,8 @@ class SaktiDisbursementQueueController extends Controller
     {
         $user = $this->cashierUser();
 
-        if (auth()->user()->isSuperAdmin()) {
+        if (auth()->user()->isSuperAdmin())
+        {
             return null;
         }
 
