@@ -93,7 +93,7 @@ class UserRequest extends FormRequest
                 Rule::unique('users', 'username')->ignore($target?->getKey()),
             ],
             'email'    => [
-                'required', 'string', 'email', 'max:150',
+                'nullable', 'string', 'email', 'max:150',
                 Rule::unique('users', 'email')->ignore($target?->getKey()),
             ],
             'phone'    => ['nullable', 'string', 'max:30'],
@@ -193,7 +193,7 @@ class UserRequest extends FormRequest
         $data = [
             'name'     => (string) $this->validated('name'),
             'username' => (string) $this->validated('username'),
-            'email'    => (string) $this->validated('email'),
+            'email'    => $this->validated('email'),
         ];
 
         if ($this->filled('source_user_id')) {
