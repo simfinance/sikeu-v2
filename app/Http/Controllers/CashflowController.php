@@ -963,8 +963,6 @@ class CashflowController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                abort_if((int) $cashtemp->status === 1, 422, 'Transaksi kas sementara sudah selesai dilaporkan.');
-
                 $cashtemp->update([
                     'is_deleted' => 1,
                     'deleted_by' => $sourceUser->id,
