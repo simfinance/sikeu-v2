@@ -578,7 +578,7 @@ class CashflowController extends Controller
         return view('cashflow.print-cashout', [
             'data' => $cashout,
             'cashier' => $cashier ?? '-',
-            'terbilang' => $this->terbilang((int) $cashout->nominal).' Rupiah',
+            'terbilang' => $this->terbilang((int) $cashout->nominal).' rupiah',
             'tanggalCetak' => $this->formatTanggalIndonesia($cashout->tanggal),
         ]);
     }
@@ -1131,7 +1131,7 @@ class CashflowController extends Controller
             'data' => $cashtemp,
             'customer' => $customer ?? $cashtemp->customer,
             'cashier' => $cashier ?? '-',
-            'terbilang' => $this->terbilang((int) $cashtemp->nominal).' Rupiah',
+            'terbilang' => $this->terbilang((int) $cashtemp->nominal).' rupiah',
             'tanggalCetak' => $this->formatTanggalIndonesia($cashtemp->created_at),
         ]);
     }
@@ -1448,7 +1448,7 @@ $invoice = $cashin->kode_transaksi;
         return view('cashflow.print-cashin', [
             'data' => $cashin,
             'cashier' => $cashier ?? '-',
-            'terbilang' => $this->terbilang((int) $cashin->nominal).' Rupiah',
+            'terbilang' => $this->terbilang((int) $cashin->nominal).' rupiah',
             'tanggalCetak' => $this->formatTanggalIndonesia($cashin->tanggal),
         ]);
     }
@@ -1461,52 +1461,84 @@ $invoice = $cashin->kode_transaksi;
 
         $words = [
             '',
-            'Satu',
-            'Dua',
-            'Tiga',
-            'Empat',
-            'Lima',
-            'Enam',
-            'Tujuh',
-            'Delapan',
-            'Sembilan',
-            'Sepuluh',
-            'Sebelas',
+            'satu',
+            'dua',
+            'tiga',
+            'empat',
+            'lima',
+            'enam',
+            'tujuh',
+            'delapan',
+            'sembilan',
+            'sepuluh',
+            'sebelas',
         ];
+
+        if ($number < 0) {
+            return 'Minus '.$this->terbilang(abs($number));
+        }
 
         if ($number < 12) {
             return $words[$number];
         }
 
         if ($number < 20) {
-            return $this->terbilang($number - 10).' Belas';
+            return $this->terbilang($number - 10).' belas';
         }
 
         if ($number < 100) {
-            return $this->terbilang(intdiv($number, 10)).' Puluh '.$this->terbilang($number % 10);
+            $result = $this->terbilang(intdiv($number, 10)).' puluh';
+            $remainder = $number % 10;
+
+            return $remainder > 0 ? $result.' '.$this->terbilang($remainder) : $result;
         }
 
         if ($number < 200) {
-            return 'Seratus '.$this->terbilang($number - 100);
+            $result = 'seratus';
+            $remainder = $number - 100;
+
+            return $remainder > 0 ? $result.' '.$this->terbilang($remainder) : $result;
         }
 
         if ($number < 1000) {
-            return $this->terbilang(intdiv($number, 100)).' Ratus '.$this->terbilang($number % 100);
+            $result = $this->terbilang(intdiv($number, 100)).' ratus';
+            $remainder = $number % 100;
+
+            return $remainder > 0 ? $result.' '.$this->terbilang($remainder) : $result;
         }
 
         if ($number < 2000) {
-            return 'Seribu '.$this->terbilang($number - 1000);
+            $result = 'seribu';
+            $remainder = $number - 1000;
+
+            return $remainder > 0 ? $result.' '.$this->terbilang($remainder) : $result;
         }
 
         if ($number < 1000000) {
-            return $this->terbilang(intdiv($number, 1000)).' Ribu '.$this->terbilang($number % 1000);
+            $result = $this->terbilang(intdiv($number, 1000)).' ribu';
+            $remainder = $number % 1000;
+
+            return $remainder > 0 ? $result.' '.$this->terbilang($remainder) : $result;
         }
 
         if ($number < 1000000000) {
-            return $this->terbilang(intdiv($number, 1000000)).' Juta '.$this->terbilang($number % 1000000);
+            $result = $this->terbilang(intdiv($number, 1000000)).' juta';
+            $remainder = $number % 1000000;
+
+            return $remainder > 0 ? $result.' '.$this->terbilang($remainder) : $result;
         }
 
-        return $this->terbilang(intdiv($number, 1000000000)).' Miliar '.$this->terbilang($number % 1000000000);
+        if ($number < 1000000000000) {
+            $result = $this->terbilang(intdiv($number, 1000000000)).' miliar';
+            $remainder = $number % 1000000000;
+
+            return $remainder > 0 ? $result.' '.$this->terbilang($remainder) : $result;
+        }
+
+        $result = $this->terbilang(intdiv($number, 1000000000000)).' triliun';
+        $remainder = $number % 1000000000000;
+
+        return $remainder > 0 ? $result.' '.$this->terbilang($remainder) : $result;
     }
 
     private function formatTanggalIndonesia($date): string
