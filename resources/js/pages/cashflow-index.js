@@ -926,6 +926,11 @@ async function loadCashtempReportHistory(id)
     cashtempReportHistoryTotal.textContent = 'Total laporan: Rp ' + formatAmount(response.nominal_report);
     document.querySelector('#cashtemp-report-balance').value = formatAmount(response.sisa);
 
+    if (!document.querySelector('#cashtemp-report-record-id').value)
+    {
+        document.querySelector('#cashtemp-report-amount').value = response.sisa;
+    }
+
     if (!response.data.length)
     {
         cashtempReportHistoryBody.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada riwayat pelaporan.</td></tr>';
