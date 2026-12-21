@@ -89,7 +89,7 @@
                     <div>
                         <label for="email" class="label">Email</label>
                         <input id="email" name="email" type="email" value="{{ old('email', $user?->email) }}"
-                               maxlength="150" required autocomplete="off" autocapitalize="none"
+                               maxlength="150" autocomplete="off" autocapitalize="none"
                                placeholder="Email" disabled
                                @class(['input mt-1.5', 'input-error' => $errors->has('email')])>
                         @error('email')
