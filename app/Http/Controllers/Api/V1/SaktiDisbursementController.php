@@ -28,7 +28,7 @@ class SaktiDisbursementController extends Controller
             'amount_total' => ['required', 'integer', 'min:1'],
             'approved_amount' => ['required', 'integer', 'min:1'],
             'disbursement_method' => ['required', 'string', 'in:TUNAI,TRANSFER'],
-            'disbursement_type' => ['nullable', 'string', 'max:100'],
+            'disbursement_type' => ['required', 'string', 'in:CASHOUT,KBS'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'details' => ['required', 'array', 'min:1', 'max:100'],
             'details.*.source_item_id' => ['required', 'string', 'max:100'],
@@ -158,9 +158,9 @@ class SaktiDisbursementController extends Controller
                     'temporary_id' => (int) $temporary->id,
                     'customer' => $temporary->customer,
                     'disbursement_method' => $temporary->disbursement_method,
-                    'destination' => $temporary->disbursement_method === 'TUNAI'
-                        ? 'KAS_SEMENTARA'
-                        : 'BKK',
+                    'destination' => strtoupper((string) $temporary->disbursement_type) === 'CASHOUT'
+                        ? 'BKK'
+                        : 'KAS_SEMENTARA',
                     'approved_amount' => (int) $temporary->approved_amount,
                 ];
             });
