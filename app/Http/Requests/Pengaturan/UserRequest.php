@@ -43,14 +43,14 @@ class UserRequest extends FormRequest
 
         if ($this->target() === null && $this->filled('source_user_id')) {
             $employee = DB::connection('db_200')
-                ->table('users')
+                ->table('users_simpia')
                 ->where('id', $this->input('source_user_id'))
-                ->first(['nama', 'user', 'email', 'hp', 'password']);
+                ->first(['nama', 'username', 'email', 'hp', 'password']);
 
             if ($employee !== null) {
                 $identity = [
                     'name'     => $clean($employee->nama),
-                    'username' => $lower($employee->user),
+                    'username' => $lower($employee->username),
                     'email'    => $lower($employee->email),
                     'phone'    => $clean($employee->hp),
                     'password' => $employee->password,
@@ -76,7 +76,7 @@ class UserRequest extends FormRequest
                     }
 
                     $exists = DB::connection('db_200')
-                        ->table('users')
+                        ->table('users_simpia')
                         ->where('id', $value)
                         ->exists();
 
