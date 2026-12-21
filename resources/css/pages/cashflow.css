@@ -1009,9 +1009,152 @@ body:has(dialog.cf-dialog[open]) { overflow: hidden; }
     .cf *, .cf *::before, .cf *::after, dialog.cf-dialog[open] { animation: none !important; transition: none !important; }
 }
 
-.cashflow-sakti-entry
+
+
+/* ==========================================================================
+   Antrean SAKTI di halaman Cashflow
+   ========================================================================== */
+
+.cf-panel--sakti
+{
+    --cf-accent: #0f766e;
+    --cf-accent-2: #14b8a6;
+    --cf-accent-soft: rgba(20, 184, 166, 0.1);
+}
+
+.sakti-inline
+{
+    display: grid;
+    gap: 1rem;
+}
+
+.sakti-inline__header
+{
+    flex-wrap: wrap;
+}
+
+.sakti-inline__toolbar
 {
     display: flex;
-    justify-content: flex-end;
-    margin-bottom: 1rem;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.sakti-inline__hint,
+.sakti-inline__updated
+{
+    color: var(--cf-muted);
+    font-size: 0.8rem;
+}
+
+.sakti-inline__table-wrap
+{
+    overflow-x: auto;
+}
+
+.sakti-inline__table
+{
+    width: 100%;
+    min-width: 760px;
+}
+
+.sakti-inline__table th,
+.sakti-inline__table td
+{
+    vertical-align: middle;
+}
+
+.sakti-inline__table th:last-child,
+.sakti-inline__table td:last-child
+{
+    white-space: nowrap;
+    text-align: right;
+}
+
+.sakti-inline__detail
+{
+    margin-top: 0.25rem;
+    color: var(--cf-muted);
+    font-size: 0.78rem;
+    line-height: 1.5;
+}
+
+.sakti-inline__method
+{
+    display: inline-flex;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: var(--cf-accent-soft);
+    color: var(--cf-accent);
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.sakti-inline__action
+{
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    background: var(--cf-accent);
+    color: #ffffff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sakti-inline__action:disabled
+{
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.sakti-inline__toast
+{
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.8rem 1rem;
+    border: 1px solid rgba(5, 150, 105, 0.25);
+    border-radius: 0.75rem;
+    background: #ecfdf5;
+    color: #065f46;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.sakti-inline__toast[hidden]
+{
+    display: none;
+}
+
+.sakti-inline__toast-icon
+{
+    color: #059669;
+    font-size: 0.65rem;
+}
+
+.sakti-inline__toast button
+{
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+@media (max-width: 720px)
+{
+    .sakti-inline__toolbar
+    {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .sakti-inline__hint
+    {
+        flex: 1 1 100%;
+    }
 }
