@@ -60,7 +60,7 @@
 
         .print-total-amount
         {
-            text-align: right;
+            text-align: left;
         }
 
         .print-signatures
@@ -125,7 +125,7 @@
             <tr>
                 <td class="print-label">Terbilang</td>
                 <td>:</td>
-                <td>{{ $terbilang }}</td>
+                <td style="text-transform: capitalize;">{{ $terbilang }}</td>
             </tr>
             <tr>
                 <td class="print-label">Keperluan</td>

@@ -419,6 +419,334 @@
                 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
             })();
         </script>
+
+        {{-- Ringkasan bulan berjalan --}}
+        <script>
+            (() => {
+                const init = () => {
+                    const sec = document.getElementById('cf-summary');
+                    if (!sec) return;
+
+                    const $ = (s, r = document) => r.querySelector(s);
+                    const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+                    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    const NUM_LOCALE = 'en-US'; // sama dengan format angka pada tabel
+                    const fmt = (v) => Math.round(v).toLocaleString(NUM_LOCALE);
+                    const money = (v) => 'Rp ' + fmt(v);
+                    const pad = (n) => String(n).padStart(2, '0');
+                    const iso = (d) => d.toLocaleDateString('sv-SE');
+
+                    /* ---------- periode ---------- */
+                    const now = new Date();
+                    const y = now.getFullYear();
+                    const m = now.getMonth();
+                    const today0 = new Date(y, m, now.getDate());
+                    const mStart = new Date(y, m, 1);
+                    const mEnd = new Date(y, m + 1, 0);
+                    const pStart = new Date(y, m - 1, 1);
+                    const pEnd = new Date(y, m, 0);
+                    const daysInMonth = mEnd.getDate();
+                    const monthLabel = now.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+                    const monthShort = now.toLocaleDateString('id-ID', { month: 'short' });
+                    $('#cf-sum-month').textContent = monthLabel;
+
+                    /* ---------- parser ---------- */
+                    const parseMoney = (raw) => {
+                        let s = String(raw ?? '').replace(/[^\d.,-]/g, '');
+                        if (!s) return NaN;
+                        const lc = s.lastIndexOf(','), ld = s.lastIndexOf('.');
+                        if (lc > -1 && ld > -1) {
+                            s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+                        } else if (lc > -1) {
+                            s = s.split(',').slice(1).every((p) => p.length === 3) ? s.replace(/,/g, '') : s.replace(',', '.');
+                        } else if (ld > -1 && s.split('.').length > 2 || (ld > -1 && s.split('.').slice(1).every((p) => p.length === 3))) {
+                            s = s.replace(/\./g, '');
+                        }
+                        const n = parseFloat(s);
+                        return Number.isNaN(n) ? NaN : n;
+                    };
+                    const parseDate = (raw) => {
+                        const s = String(raw ?? '');
+                        let r = s.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
+                        if (r) return new Date(+r[3], +r[2] - 1, +r[1]);
+                        r = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+                        return r ? new Date(+r[1], +r[2] - 1, +r[3]) : null;
+                    };
+
+                    /* ---------- sumber data ---------- */
+                    const ep = document.getElementById('cashflow-endpoints')?.dataset || {};
+                    const cfg = {
+                        in: { url: $('#cashin-filter-form')?.dataset.url, table: '#data-cashin', body: '#cashin-table-body', start: '#start-cashin', end: '#end-cashin' },
+                        out: { url: $('#cashout-filter-form')?.dataset.url, table: '#data-cashout', body: '#cashout-table-body', start: '#start-cashout', end: '#end-cashout' },
+                        temp: { url: ep.cashtempData, table: '#data-cashtemp', body: '#cashtemp-table-body', start: '#start-cashtemp', end: '#end-cashtemp' },
+                    };
+
+                    const headerIndex = (table) => {
+                        const ths = $$(table + ' thead th').map((t) => t.textContent.trim().toLowerCase());
+                        const f = (n) => ths.indexOf(n);
+                        return { date: f('tanggal'), nominal: f('nominal'), sisa: f('sisa bon'), status: f('status') };
+                    };
+                    const toRecords = (rows, idx) => rows.map((c) => ({
+                        date: idx.date >= 0 ? parseDate(c[idx.date]) : null,
+                        nominal: idx.nominal >= 0 ? parseMoney(c[idx.nominal]) : NaN,
+                        sisa: idx.sisa >= 0 ? parseMoney(c[idx.sisa]) : NaN,
+                        status: idx.status >= 0 ? String(c[idx.status] || '').toLowerCase() : '',
+                    }));
+                    const fromHtml = (html, key) => {
+                        const doc = new DOMParser().parseFromString('<table><tbody>' + html + '</tbody></table>', 'text/html');
+                        const rows = [...doc.querySelectorAll('tbody > tr')]
+                            .filter((tr) => !tr.querySelector('td[colspan]'))
+                            .map((tr) => [...tr.children].map((td) => td.textContent.trim()));
+                        return toRecords(rows, headerIndex(cfg[key].table));
+                    };
+                    const findHtml = (v) => {
+                        if (typeof v === 'string') return v.includes('<tr') ? v : null;
+                        if (v && typeof v === 'object') {
+                            for (const k of Object.keys(v)) { const r = findHtml(v[k]); if (r !== null) return r; }
+                        }
+                        return null;
+                    };
+                    const pick = (o, keys) => { for (const k of keys) if (o[k] !== undefined && o[k] !== null) return o[k]; return undefined; };
+                    const fromJson = (j) => {
+                        const arr = Array.isArray(j) ? j : (j.data || j.rows || j.items || j.transactions);
+                        if (!Array.isArray(arr)) return null;
+                        return arr.map((o) => ({
+                            date: parseDate(pick(o, ['tanggal', 'tgl', 'date', 'trx_date', 'tanggal_transaksi'])),
+                            nominal: parseMoney(pick(o, ['nominal', 'total', 'amount', 'jumlah', 'total_nominal'])),
+                            sisa: parseMoney(pick(o, ['sisa_bon', 'sisa', 'balance', 'remaining'])),
+                            status: String(pick(o, ['status']) ?? '').toLowerCase(),
+                        }));
+                    };
+                    const domRecords = (key) => {
+                        const c = cfg[key];
+                        const rows = $$(c.body + ' tr')
+                            .filter((tr) => !tr.querySelector('td[colspan]'))
+                            .map((tr) => [...tr.children].map((td) => td.textContent.trim()));
+                        return toRecords(rows, headerIndex(c.table));
+                    };
+                    const load = async (key, from, to) => {
+                        const c = cfg[key];
+                        if (!c.url) throw new Error('no-url');
+                        const p = new URLSearchParams(location.search); // teruskan filter unit dari URL
+                        p.set('start', iso(from));
+                        p.set('end', iso(to));
+                        const res = await fetch(c.url + (c.url.includes('?') ? '&' : '?') + p, {
+                            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json, text/html;q=0.9' },
+                            credentials: 'same-origin',
+                        });
+                        if (!res.ok) throw new Error('http-' + res.status);
+                        const text = (await res.text()).trim();
+                        let records;
+                        if (text[0] === '{' || text[0] === '[') {
+                            const j = JSON.parse(text);
+                            const html = findHtml(j);
+                            records = html !== null ? fromHtml(html, key) : fromJson(j);
+                        } else {
+                            records = fromHtml(text, key);
+                        }
+                        if (!records) throw new Error('format');
+                        if (records.length && !records.some((r) => !Number.isNaN(r.nominal))) throw new Error('format');
+                        return records;
+                    };
+
+                    /* ---------- statistik ---------- */
+                    const statsFlow = (recs) => {
+                        const perDay = Array(daysInMonth).fill(0);
+                        let total = 0, count = 0, pending = 0;
+                        recs.forEach((r) => {
+                            if (Number.isNaN(r.nominal)) return;
+                            if (r.date && (r.date < mStart || r.date > mEnd)) return;
+                            total += r.nominal; count++;
+                            if (r.status.includes('belum')) pending++;
+                            if (r.date) perDay[r.date.getDate() - 1] += r.nominal;
+                        });
+                        let peak = { v: 0, d: 0 };
+                        perDay.forEach((v, i) => { if (v > peak.v) peak = { v, d: i + 1 }; });
+                        return { total, count, pending, perDay, peak };
+                    };
+                    const prevSum = (recs) => {
+                        const limit = new Date(y, m - 1, Math.min(now.getDate(), pEnd.getDate()));
+                        return recs.reduce((a, r) => (
+                            !Number.isNaN(r.nominal) && r.date && r.date >= pStart && r.date <= limit ? a + r.nominal : a
+                        ), 0);
+                    };
+                    const statsTemp = (recs) => {
+                        const open = recs.filter((r) => (!Number.isNaN(r.sisa) ? r.sisa > 0 : r.status.includes('belum')));
+                        const age = [{ n: 0, v: 0 }, { n: 0, v: 0 }, { n: 0, v: 0 }];
+                        let sisa = 0, issued = 0, oldest = 0;
+                        open.forEach((r) => {
+                            const s = Number.isNaN(r.sisa) ? (Number.isNaN(r.nominal) ? 0 : r.nominal) : r.sisa;
+                            sisa += s;
+                            issued += Number.isNaN(r.nominal) ? 0 : r.nominal;
+                            if (r.date) {
+                                const d = Math.max(0, Math.floor((today0 - r.date) / 864e5));
+                                oldest = Math.max(oldest, d);
+                                const b = d <= 7 ? 0 : d <= 30 ? 1 : 2;
+                                age[b].n++; age[b].v += s;
+                            }
+                        });
+                        const pct = issued ? Math.max(0, Math.min(100, ((issued - sisa) / issued) * 100)) : 0;
+                        return { count: open.length, sisa, issued, pct, age, oldest };
+                    };
+
+                    /* ---------- render ---------- */
+                    const f = (card, name) => card.querySelector('[data-field="' + name + '"]');
+                    const animateTo = (el, to, format = fmt) => {
+                        if (!el) return;
+                        const from = el._v ?? 0;
+                        el._v = to;
+                        cancelAnimationFrame(el._raf);
+                        if (reduce || from === to) { el.textContent = format(to); return; }
+                        const t0 = performance.now(), dur = 700;
+                        const step = (t) => {
+                            const k = Math.min(1, (t - t0) / dur);
+                            el.textContent = format(from + (to - from) * (1 - Math.pow(1 - k, 3)));
+                            if (k < 1) el._raf = requestAnimationFrame(step);
+                        };
+                        el._raf = requestAnimationFrame(step);
+                    };
+                    const blank = (card) => {
+                        $$('[data-field="total"], [data-field="count"]', card).forEach((el) => { el._v = 0; el.textContent = '—'; });
+                    };
+
+                    const renderFlow = (key, res) => {
+                        const card = $('[data-sum="' + key + '"]');
+                        if (!res) { blank(card); return; }
+                        const s = res.stats;
+                        animateTo(f(card, 'total'), s.total);
+                        animateTo(f(card, 'count'), s.count);
+                        f(card, 'pending-wrap').hidden = s.pending === 0;
+                        animateTo(f(card, 'pending'), s.pending);
+
+                        const del = f(card, 'delta');
+                        if (res.prev === null || res.prev === undefined || (res.prev === 0 && s.total === 0)) {
+                            del.hidden = true;
+                        } else if (res.prev === 0) {
+                            del.hidden = false; del.className = 'cf-delta is-flat'; del.textContent = '● baru bulan ini';
+                            del.title = 'Belum ada transaksi di periode yang sama bulan lalu';
+                        } else {
+                            const pct = ((s.total - res.prev) / res.prev) * 100;
+                            const flat = Math.abs(pct) < 0.05;
+                            const good = card.dataset.good === 'up' ? pct >= 0 : pct <= 0;
+                            del.hidden = false;
+                            del.className = 'cf-delta ' + (flat ? 'is-flat' : good ? 'is-good' : 'is-bad');
+                            del.textContent = (flat ? '● ' : pct > 0 ? '▲ ' : '▼ ') + Math.abs(pct).toFixed(1).replace('.', ',') + '% vs bln lalu';
+                            del.title = 'Dibanding periode yang sama bulan lalu (' + money(res.prev) + ')';
+                        }
+
+                        const spark = f(card, 'spark');
+                        const max = Math.max(...s.perDay, 1);
+                        spark.innerHTML = '';
+                        for (let d = 1; d <= daysInMonth; d++) {
+                            const v = s.perDay[d - 1] || 0;
+                            const bar = document.createElement('span');
+                            bar.style.setProperty('--h', Math.max(v ? 10 : 4, (v / max) * 100) + '%');
+                            bar.style.setProperty('--i', d);
+                            if (!v) bar.classList.add('is-zero');
+                            if (d === now.getDate()) bar.classList.add('is-today');
+                            if (d > now.getDate()) bar.classList.add('is-future');
+                            bar.title = pad(d) + ' ' + monthShort + ': ' + money(v);
+                            spark.appendChild(bar);
+                        }
+                        f(card, 'avg').textContent = 'Rata-rata / hari ' + money(s.total / Math.max(1, now.getDate()));
+                        f(card, 'peak').textContent = s.peak.v ? 'Tertinggi ' + money(s.peak.v) + ' · tgl ' + pad(s.peak.d) : '';
+                        f(card, 'source').hidden = res.source !== 'table';
+                    };
+
+                    const renderTemp = (res) => {
+                        const card = $('[data-sum="temp"]');
+                        const s = res.stats;
+                        animateTo(f(card, 'total'), s.sisa);
+                        animateTo(f(card, 'count'), s.count);
+                        f(card, 'issued-wrap').hidden = !s.issued;
+                        f(card, 'issued').textContent = money(s.issued);
+                        const bar = f(card, 'progress');
+                        bar.style.setProperty('--p', s.pct.toFixed(1) + '%');
+                        bar.setAttribute('aria-valuenow', Math.round(s.pct));
+                        f(card, 'pct').textContent = 'Terlapor ' + Math.round(s.pct) + '%';
+                        s.age.forEach((a, i) => {
+                            animateTo(f(card, 'age-n-' + i), a.n);
+                            f(card, 'age-v-' + i).textContent = money(a.v);
+                        });
+                        const old = f(card, 'oldest');
+                        old.textContent = s.count ? 'Terlama ' + s.oldest + ' hari' : 'Semua sudah close';
+                        old.classList.toggle('is-bad', s.oldest > 30);
+                        f(card, 'source').hidden = res.source !== 'table';
+                    };
+
+                    const renderNet = (a, b) => {
+                        const el = $('#cf-sum-net');
+                        const val = $('#cf-sum-net-value');
+                        if (!a || !b) { el.dataset.state = 'flat'; val.textContent = '—'; return; }
+                        const net = a.stats.total - b.stats.total;
+                        el.dataset.state = net > 0 ? 'up' : net < 0 ? 'down' : 'flat';
+                        val.textContent = (net > 0 ? '+' : net < 0 ? '−' : '') + money(Math.abs(net));
+                    };
+
+                    /* ---------- orkestrasi ---------- */
+                    const tableCoversMonth = (key) => {
+                        const s = $(cfg[key].start)?.value, e = $(cfg[key].end)?.value;
+                        return !!s && !!e && s <= iso(mStart) && e >= iso(today0);
+                    };
+                    const fetchFlow = async (key) => {
+                        try {
+                            const [cur, prev] = await Promise.all([
+                                load(key, mStart, mEnd),
+                                load(key, pStart, pEnd).catch(() => null),
+                            ]);
+                            return { stats: statsFlow(cur), prev: prev ? prevSum(prev) : null, source: 'server' };
+                        } catch (e) {
+                            return tableCoversMonth(key)
+                                ? { stats: statsFlow(domRecords(key)), prev: null, source: 'table' }
+                                : null;
+                        }
+                    };
+                    const fetchTemp = async () => {
+                        const dom = statsTemp(domRecords('temp'));
+                        try {
+                            const st = statsTemp(await load('temp', new Date(2000, 0, 1), mEnd));
+                            if (st.count < dom.count) throw new Error('inconsistent');
+                            return { stats: st, source: 'server' };
+                        } catch (e) {
+                            return { stats: dom, source: 'table' };
+                        }
+                    };
+
+                    let busy = false, queued = false;
+                    const refresh = async () => {
+                        if (busy) { queued = true; return; }
+                        busy = true;
+                        sec.classList.add('is-busy');
+                        try {
+                            const [a, b, t] = await Promise.all([fetchFlow('in'), fetchFlow('out'), fetchTemp()]);
+                            renderFlow('in', a);
+                            renderFlow('out', b);
+                            renderTemp(t);
+                            renderNet(a, b);
+                            const d = new Date();
+                            $('#cf-sum-updated').textContent = 'Diperbarui ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+                        } finally {
+                            sec.classList.remove('is-loading', 'is-busy');
+                            busy = false;
+                            if (queued) { queued = false; refresh(); }
+                        }
+                    };
+
+                    let timer;
+                    const schedule = () => { clearTimeout(timer); timer = setTimeout(refresh, 900); };
+                    Object.keys(cfg).forEach((k) => {
+                        const body = $(cfg[k].body);
+                        if (body) new MutationObserver(schedule).observe(body, { childList: true });
+                    });
+                    $('#cf-sum-refresh')?.addEventListener('click', refresh);
+                    document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
+                    setInterval(refresh, 5 * 60 * 1000);
+                    setTimeout(refresh, 250);
+                };
+                if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+                else init();
+            })();
+        </script>
     @endpush
 
     <div
@@ -500,6 +828,104 @@
                 </div>
             @endif
         </div>
+
+        {{-- ============ RINGKASAN BULAN BERJALAN ============ --}}
+        <section class="cf-summary is-loading" id="cf-summary" aria-label="Ringkasan bulan berjalan">
+            <div class="cf-summary-head">
+                <div class="cf-summary-title">
+                    <span class="cf-summary-kicker">Ringkasan</span>
+                    <h2>Bulan <span id="cf-sum-month">—</span></h2>
+                </div>
+                <div class="cf-summary-tools">
+                    <span class="cf-net" id="cf-sum-net" data-state="flat" title="Kas masuk dikurangi kas keluar bulan ini">
+                        <small>Selisih bersih</small>
+                        <b id="cf-sum-net-value">—</b>
+                    </span>
+                    <span class="cf-updated" id="cf-sum-updated">Memuat…</span>
+                    <button type="button" class="cf-refresh" id="cf-sum-refresh" aria-label="Muat ulang ringkasan" title="Muat ulang ringkasan">↻</button>
+                </div>
+            </div>
+
+            <div class="cf-summary-grid">
+                {{-- Kas masuk --}}
+                <article class="cf-sum cf-sum--in" data-sum="in" data-good="up">
+                    <header class="cf-sum-top">
+                        <span class="cf-sum-icon" aria-hidden="true">↓</span>
+                        <div class="cf-sum-heading">
+                            <h3>Kas Masuk</h3>
+                            <p>Total BKM bulan ini</p>
+                        </div>
+                        <span class="badge badge-green">BKM</span>
+                    </header>
+                    <div class="cf-sum-value"><span class="cf-cur">Rp</span><span data-field="total">0</span></div>
+                    <div class="cf-sum-meta">
+                        <span class="cf-pill"><b data-field="count">0</b> transaksi</span>
+                        <span class="cf-pill cf-pill--warn" data-field="pending-wrap" hidden><b data-field="pending">0</b> belum diproses</span>
+                        <span class="cf-delta" data-field="delta" hidden></span>
+                    </div>
+                    <div class="cf-spark" data-field="spark" aria-hidden="true"></div>
+                    <footer class="cf-sum-foot">
+                        <span data-field="avg">Rata-rata / hari —</span>
+                        <span data-field="peak"></span>
+                        <span class="cf-source" data-field="source" hidden></span>
+                    </footer>
+                </article>
+
+                {{-- Kas keluar --}}
+                <article class="cf-sum cf-sum--out" data-sum="out" data-good="down">
+                    <header class="cf-sum-top">
+                        <span class="cf-sum-icon" aria-hidden="true">↑</span>
+                        <div class="cf-sum-heading">
+                            <h3>Kas Keluar</h3>
+                            <p>Total BKK bulan ini</p>
+                        </div>
+                        <span class="badge badge-amber">BKK</span>
+                    </header>
+                    <div class="cf-sum-value"><span class="cf-cur">Rp</span><span data-field="total">0</span></div>
+                    <div class="cf-sum-meta">
+                        <span class="cf-pill"><b data-field="count">0</b> transaksi</span>
+                        <span class="cf-pill cf-pill--warn" data-field="pending-wrap" hidden><b data-field="pending">0</b> belum diproses</span>
+                        <span class="cf-delta" data-field="delta" hidden></span>
+                    </div>
+                    <div class="cf-spark" data-field="spark" aria-hidden="true"></div>
+                    <footer class="cf-sum-foot">
+                        <span data-field="avg">Rata-rata / hari —</span>
+                        <span data-field="peak"></span>
+                        <span class="cf-source" data-field="source" hidden></span>
+                    </footer>
+                </article>
+
+                {{-- Kas sementara belum close --}}
+                <article class="cf-sum cf-sum--temp" data-sum="temp">
+                    <header class="cf-sum-top">
+                        <span class="cf-sum-icon" aria-hidden="true">◷</span>
+                        <div class="cf-sum-heading">
+                            <h3>Kas Sementara</h3>
+                            <p>Sisa bon belum tuntas</p>
+                        </div>
+                        <span class="badge badge-brand">KBS</span>
+                    </header>
+                    <div class="cf-sum-value"><span class="cf-cur">Rp</span><span data-field="total">0</span></div>
+                    <div class="cf-sum-meta">
+                        <span class="cf-pill"><b data-field="count">0</b> transaksi belum close</span>
+                        <span class="cf-pill" data-field="issued-wrap" hidden>dari <b data-field="issued">Rp 0</b></span>
+                    </div>
+                    <div class="cf-progress-wrap">
+                        <div class="cf-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-field="progress"><i></i></div>
+                        <span class="cf-progress-label" data-field="pct">Terlapor 0%</span>
+                    </div>
+                    <div class="cf-aging">
+                        <div class="cf-age cf-age--ok"><small>≤ 7 hari</small><b data-field="age-n-0">0</b><em data-field="age-v-0">Rp 0</em></div>
+                        <div class="cf-age cf-age--warn"><small>8–30 hari</small><b data-field="age-n-1">0</b><em data-field="age-v-1">Rp 0</em></div>
+                        <div class="cf-age cf-age--bad"><small>&gt; 30 hari</small><b data-field="age-n-2">0</b><em data-field="age-v-2">Rp 0</em></div>
+                    </div>
+                    <footer class="cf-sum-foot">
+                        <span data-field="oldest">Terlama —</span>
+                        <span class="cf-source" data-field="source" hidden></span>
+                    </footer>
+                </article>
+            </div>
+        </section>
 
         {{-- ============ BKM + BKK ============ --}}
         <div class="cashflow-grid cashflow-grid-top">
@@ -889,7 +1315,7 @@
 
                         <label class="cashin-form-field cf-field-total">
                             <span>Nominal</span>
-                            <input type="number" id="cashtemp-nominal" min="0.01" step="1" required>
+                            <input type="number" id="cashtemp-nominal" min="1" step="1" required>
                         </label>
 
                         <label class="cashin-form-field cashin-description-field">
@@ -951,7 +1377,7 @@
 
                         <label class="cashin-form-field">
                             <span>Nominal Laporan</span>
-                            <input type="number" id="cashtemp-report-amount" min="0.01" step="1" required>
+                            <input type="number" id="cashtemp-report-amount" min="1" step="1" required>
                         </label>
 
                         <label class="cashin-form-field cashin-description-field">
