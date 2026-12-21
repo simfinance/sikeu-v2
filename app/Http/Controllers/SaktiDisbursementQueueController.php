@@ -25,15 +25,7 @@ class SaktiDisbursementQueueController extends Controller
         $kodeUnit = $this->cashierUnit();
 
         $rows = SaktiDisbursementTemporary::query()
-            ->where(function ($query)
-            {
-                $query->where('status', 'PENDING')
-                    ->orWhere(function ($retryQuery)
-                    {
-                        $retryQuery->where('status', 'PROCESSED')
-                            ->whereNull('done_notified_at');
-                    });
-            })
+            ->where('status', 'PENDING')
             ->when($kodeUnit !== null, function ($query) use ($kodeUnit)
             {
                 $query->where('kode_unit', $kodeUnit);
@@ -61,8 +53,8 @@ class SaktiDisbursementQueueController extends Controller
                     },
                     'approved_amount' => (int) $row->approved_amount,
                     'approved_amount_format' => number_format((int) $row->approved_amount),
-                    'notification_pending' => $row->status === 'PROCESSED' && $row->done_notified_at === null,
-                    'notification_error' => $row->done_notification_error,
+                    'notification_pending' => false,
+                    'notification_error' => null,
                     'details' => $row->payload['details'] ?? [],
                 ];
             })->values(),
@@ -101,38 +93,7 @@ class SaktiDisbursementQueueController extends Controller
 
                 if ($temporary->status === 'PROCESSED')
                 {
-                    abort_unless(
-                        strtoupper(trim((string) $temporary->disbursement_method)) === 'TUNAI',
-                        422,
-                        'Hanya pengajuan dengan metode TUNAI yang dapat mengirim notifikasi ke SAKTI.'
-                    );
-
-                    $disbursementType = strtoupper(trim((string) $temporary->disbursement_type));
-
-                    abort_unless(
-                        in_array($disbursementType, ['CASHOUT', 'KBS'], true),
-                        422,
-                        'Jenis pencairan SAKTI tidak valid. Notifikasi tidak dapat dikirim.'
-                    );
-
-                    $expectedProcessedType = $disbursementType === 'CASHOUT'
-                        ? 'cashout'
-                        : 'cashtemp';
-
-                    $actualProcessedType = strtolower(trim((string) $temporary->processed_type));
-
-                    abort_unless(
-                        $actualProcessedType === $expectedProcessedType,
-                        422,
-                        'Tujuan transaksi SAKTI tidak sesuai dengan jenis pencairannya. Tujuan tersimpan: '.$actualProcessedType.'. Tujuan seharusnya: '.$expectedProcessedType.'.'
-                    );
-
-                    return [
-                        'already_processed' => true,
-                        'transaction_type' => (string) $temporary->processed_type,
-                        'transaction_id' => (int) $temporary->processed_id,
-                        'kode_transaksi' => $this->processedTransactionCode($temporary),
-                    ];
+                    abort(422, 'Pengajuan SAKTI ini sudah diproses dan tidak tersedia lagi dalam antrean.');
                 }
 
                 abort_if($temporary->status !== 'PENDING', 422, 'Status pengajuan SAKTI tidak dapat diproses.');
@@ -283,9 +244,7 @@ class SaktiDisbursementQueueController extends Controller
 
             return response()->json([
                 'status' => true,
-                'message' => $result['already_processed']
-                    ? 'Notifikasi penyelesaian transaksi berhasil dikirim ulang ke SAKTI.'
-                    : $destinationLabel.' berhasil disimpan dan status DONE berhasil dikirim ke SAKTI.',
+                'message' => $destinationLabel.' berhasil disimpan dan status DONE berhasil dikirim ke SAKTI.',
                 'data' => $result,
             ]);
         }
