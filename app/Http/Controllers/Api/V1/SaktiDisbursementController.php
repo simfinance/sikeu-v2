@@ -53,12 +53,6 @@ class SaktiDisbursementController extends Controller
             ->unique()
             ->values();
 
-        $employeeNumbers = collect($details)
-            ->pluck('no_pegawai')
-            ->map(fn ($number): string => trim((string) $number))
-            ->unique()
-            ->values();
-
         if ($unitCodes->count() !== 1 || $unitCodes->first() === '')
         {
             return $this->errorResponse(
@@ -98,7 +92,7 @@ class SaktiDisbursementController extends Controller
             return $this->errorResponse(401, 4010, 'Identitas client tidak tersedia.');
         }
 
-        $employeeNumber = $employeeNumbers->first();
+        $employeeNumber = trim((string) $details[0]['no_pegawai']);
 
         try
         {
