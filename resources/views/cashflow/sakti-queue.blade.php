@@ -113,7 +113,8 @@
 
     @push('scripts')
         <script>
-            (() => {
+            (() =>
+            {
                 const body = document.getElementById('sakti-queue-body');
                 const refreshButton = document.getElementById('sakti-queue-refresh');
                 const dataUrl = @json(route('cashflow.sakti.data'));
@@ -128,14 +129,18 @@
                     "'": '&#039;',
                 })[character]);
 
-                const render = (rows) => {
-                    if (!rows.length) {
+                const render = (rows) =>
+                {
+                    if (!rows.length)
+                    {
                         body.innerHTML = '<tr><td colspan="7" class="sakti-queue__empty">Belum ada pengajuan SAKTI yang menunggu diproses.</td></tr>';
                         return;
                     }
 
-                    body.innerHTML = rows.map((row) => {
-                        const details = (row.details || []).map((detail) => {
+                    body.innerHTML = rows.map((row) =>
+                    {
+                        const details = (row.details || []).map((detail) =>
+                        {
                             const name = escapeHtml(detail.item || '');
                             const qty = Number(detail.qty || 0);
                             const price = Number(detail.price_suggestion || 0);
@@ -154,9 +159,11 @@
                     }).join('');
                 };
 
-                const load = async () => {
+                const load = async () =>
+                {
                     refreshButton.disabled = true;
-                    try {
+                    try
+                    {
                         const response = await fetch(dataUrl, {
                             headers: {
                                 'Accept': 'application/json',
@@ -164,32 +171,38 @@
                         });
                         const result = await response.json();
 
-                        if (!response.ok) {
+                        if (!response.ok)
+                        {
                             throw new Error(result.message || 'Gagal memuat pengajuan.');
                         }
 
                         render(result.data || []);
-                    } catch (error) {
+                    }
+                    catch (error) {
                         body.innerHTML = '<tr><td colspan="7" class="sakti-queue__empty">' + escapeHtml(error.message) + '</td></tr>';
                     } finally {
                         refreshButton.disabled = false;
                     }
                 };
 
-                body.addEventListener('click', async (event) => {
+                body.addEventListener('click', async (event) =>
+                {
                     const button = event.target.closest('[data-process-id]');
-                    if (!button) {
+                    if (!button)
+                    {
                         return;
                     }
 
                     const confirmed = window.confirm('Teruskan pengajuan ke jalur yang telah ditentukan SAKTI?');
-                    if (!confirmed) {
+                    if (!confirmed)
+                    {
                         return;
                     }
 
                     button.disabled = true;
 
-                    try {
+                    try
+                    {
                         const response = await fetch(processUrl, {
                             method: 'POST',
                             headers: {
@@ -204,13 +217,15 @@
 
                         const result = await response.json();
 
-                        if (!response.ok || result.status !== true) {
+                        if (!response.ok || result.status !== true)
+                        {
                             throw new Error(result.message || 'Pengajuan gagal diproses.');
                         }
 
                         window.alert(result.message + ' Nomor transaksi: ' + result.data.kode_transaksi);
                         await load();
-                    } catch (error) {
+                    }
+                    catch (error) {
                         window.alert(error.message);
                         button.disabled = false;
                     }
