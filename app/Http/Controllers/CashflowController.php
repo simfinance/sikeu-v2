@@ -1014,30 +1014,40 @@ class CashflowController extends Controller
             })
             ->firstOrFail();
 
-        $reports = ReportCashtemp::query()
-            ->where('id_cashtemp', $cashtemp->id)
-            ->where('is_deleted', 0)
-            ->orderByDesc('tanggal_report')
-            ->orderByDesc('id')
-            ->get();
+        $reports = DB::connection('db_200')
+            ->table('report_cashtemp as report')
+            ->leftJoin('users as receiver', 'receiver.id', '=', 'report.created_by')
+            ->where('report.id_cashtemp', $cashtemp->id)
+            ->where(function ($query)
+            {
+                $query->whereNull('report.is_deleted')
+                    ->orWhere('report.is_deleted', 0);
+            })
+            ->orderByDesc('report.id')
+            ->get([
+                'report.id',
+                'report.tanggal_report',
+                'report.created_at',
+                'report.pelapor',
+                'report.keterangan',
+                'report.nominal',
+                'report.created_by',
+                'receiver.nama as diterima_oleh',
+            ]);
 
-        $userNames = DB::connection('db_200')
-            ->table('users')
-            ->whereIn('id', $reports->pluck('created_by')->filter()->unique())
-            ->pluck('nama', 'id');
-
-        $history = $reports->map(function (ReportCashtemp $report) use ($userNames): array
+        $history = $reports->map(function ($report): array
         {
-            $tanggal = $report->tanggal_report ?? $report->created_at;
+            $tanggal = $report->tanggal_report ?: $report->created_at;
+            $tanggalTimestamp = $tanggal ? strtotime((string) $tanggal) : false;
 
             return [
-                'id' => $report->id,
-                'tanggal' => $tanggal ? date('Y-m-d', strtotime((string) $tanggal)) : '-',
-                'tanggal_format' => $tanggal ? date('d/m/Y', strtotime((string) $tanggal)) : '-',
-                'pelapor' => $report->pelapor,
+                'id' => (int) $report->id,
+                'tanggal' => $tanggalTimestamp ? date('Y-m-d', $tanggalTimestamp) : '-',
+                'tanggal_format' => $tanggalTimestamp ? date('d/m/Y', $tanggalTimestamp) : '-',
+                'pelapor' => $report->pelapor ?? '-',
                 'keterangan' => $report->keterangan,
                 'nominal' => (float) $report->nominal,
-                'diterima_oleh' => $userNames->get($report->created_by, '-'),
+                'diterima_oleh' => $report->diterima_oleh ?? '-',
             ];
         })->values();
 
