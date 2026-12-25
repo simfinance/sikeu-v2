@@ -169,7 +169,8 @@ class SaktiDisbursementQueueController extends Controller
 
                     $kodeTransaksi = 'k'.sprintf('%03d', $sequence).Carbon::parse($tanggal)->format('my');
 
-                    $deskripsi = collect($details)->values()->map(function (array $detail, int $index): array
+                    $cashoutDetails = [];
+                    $deskripsi = collect($details)->values()->map(function (array $detail, int $index) use (&$cashoutDetails): array
                     {
                         $number = $index + 1;
                         $unitKerja = DB::connection('db_200')
@@ -180,12 +181,23 @@ class SaktiDisbursementQueueController extends Controller
                         $itemDescription = trim(
                             (string) ($detail['item'] ?? '').' '.(string) ($detail['item_spesification'] ?? '')
                         );
+                        $nominalDetail = (int) ($detail['qty'] ?? 0) * (int) ($detail['price_suggestion'] ?? 0);
+                        $sourceItemId = (string) ($detail['source_item_id'] ?? '');
+
+                        $cashoutDetails[] = [
+                            'unit_kerja' => $unitKerja ? (int) $unitKerja : null,
+                            'no_bukti' => $sourceItemId,
+                            'akun' => '',
+                            'deskripsi' => $itemDescription,
+                            'nominal' => $nominalDetail,
+                            'is_deleted' => 0,
+                        ];
 
                         return [
-                            'no_bukti_'.$number => (string) ($detail['source_item_id'] ?? ''),
+                            'no_bukti_'.$number => $sourceItemId,
                             'akun_'.$number => '',
                             'deskripsi_'.$number => $itemDescription,
-                            'nominal_'.$number => (int) ($detail['qty'] ?? 0) * (int) ($detail['price_suggestion'] ?? 0),
+                            'nominal_'.$number => $nominalDetail,
                             'unit_'.$number => $unitKerja ? (int) $unitKerja : null,
                             'kode_unit_sakti_'.$number => (string) ($detail['kode_unit'] ?? ''),
                             'qty_'.$number => (int) ($detail['qty'] ?? 0),
@@ -207,6 +219,22 @@ class SaktiDisbursementQueueController extends Controller
                         'kode_unit' => $temporary->kode_unit,
                         'created_by' => $actor->id,
                     ]);
+
+                    foreach ($cashoutDetails as $cashoutDetail)
+                    {
+                        DB::connection('db_200')
+                            ->table('cashout_detail')
+                            ->insert([
+                                'cashout_id' => (string) $transaction->id,
+                                'unit_kerja' => $cashoutDetail['unit_kerja'],
+                                'no_bukti' => $cashoutDetail['no_bukti'],
+                                'akun' => $cashoutDetail['akun'],
+                                'deskripsi' => $cashoutDetail['deskripsi'],
+                                'nominal' => $cashoutDetail['nominal'],
+                                'is_deleted' => $cashoutDetail['is_deleted'],
+                                'created_at' => now(),
+                            ]);
+                    }
                 }
                 else
                 {
