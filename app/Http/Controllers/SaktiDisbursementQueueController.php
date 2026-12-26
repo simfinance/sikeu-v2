@@ -73,6 +73,16 @@ class SaktiDisbursementQueueController extends Controller
                             $reportedAmount = (float) $reports->sum('nominal');
                             $remainingAmount = max(0, (float) $kbsTransaction->nominal - $reportedAmount);
 
+                            $customerName = $kbsTransaction->jenis_cust === 'santri'
+                                ? DB::connection('db_200')
+                                    ->table('data_santri')
+                                    ->where('kode_siswa', $kbsTransaction->customer)
+                                    ->value('nama_siswa')
+                                : DB::connection('db_200')
+                                    ->table('data_karyawan')
+                                    ->where('no_pegawai', $kbsTransaction->customer)
+                                    ->value('nama_pegawai');
+
                             $relatedKbs = [
                                 'request_number' => $kbsTemporary->request_number,
                                 'transaction_id' => $kbsTemporary->transaction_id,
@@ -80,8 +90,7 @@ class SaktiDisbursementQueueController extends Controller
                                 'tanggal' => $kbsTransaction->tanggal
                                     ? Carbon::parse($kbsTransaction->tanggal)->format('d/m/Y')
                                     : '-',
-                                'customer' => $kbsTransaction->customer,
-                                'kode_unit' => $kbsTransaction->kode_unit,
+                                'customer' => $customerName ?: $kbsTransaction->customer,
                                 'nominal' => (float) $kbsTransaction->nominal,
                                 'nominal_format' => number_format((float) $kbsTransaction->nominal),
                                 'reported_amount' => $reportedAmount,
