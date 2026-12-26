@@ -29,6 +29,13 @@ class SaktiDisbursementController extends Controller
             'approved_amount' => ['required', 'integer', 'min:1'],
             'disbursement_method' => ['required', 'string', 'in:TUNAI'],
             'disbursement_type' => ['required', 'string', 'in:CASHOUT,KBS'],
+            'lpj' => ['nullable', 'array'],
+            'lpj.transaction_id' => ['required_with:lpj', 'string', 'max:100', 'regex:/\\ASAKTI-DSP-\\d{6,}\\z/'],
+            'lpj.request_id' => ['required_with:lpj', 'string', 'max:100'],
+            'lpj.request_number' => ['required_with:lpj', 'string', 'max:100'],
+            'lpj.amount_total' => ['required_with:lpj', 'integer', 'min:1'],
+            'lpj.disbursement_method' => ['required_with:lpj', 'string', 'in:TUNAI'],
+            'lpj.disbursement_type' => ['required_with:lpj', 'string', 'in:KBS'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'details' => ['required', 'array', 'min:1', 'max:100'],
             'details.*.source_item_id' => ['required', 'string', 'max:100'],
@@ -81,6 +88,61 @@ class SaktiDisbursementController extends Controller
         if ($clientId === '')
         {
             return $this->errorResponse(401, 4010, 'Identitas client tidak tersedia.');
+        }
+
+        $lpjReference = $payload['lpj'] ?? null;
+
+        if ($lpjReference !== null)
+        {
+            if (strtoupper((string) $payload['disbursement_type']) !== 'CASHOUT')
+            {
+                return $this->errorResponse(422, 4220, 'Data LPJ harus menggunakan disbursement_type CASHOUT.');
+            }
+
+            $kbsTemporary = DB::connection('db_200')
+                ->table('sakti_disbursement_temporaries')
+                ->where('client_id', $clientId)
+                ->where('transaction_id', $lpjReference['transaction_id'])
+                ->where('request_id', $lpjReference['request_id'])
+                ->where('request_number', $lpjReference['request_number'])
+                ->where('disbursement_type', 'KBS')
+                ->where('status', 'PROCESSED')
+                ->where('processed_type', 'cashtemp')
+                ->first();
+
+            if (! $kbsTemporary)
+            {
+                return $this->errorResponse(422, 4220, 'KBS asal LPJ belum pernah diproses kasir SIKEU atau identitasnya tidak cocok.');
+            }
+
+            $kbsTransaction = DB::connection('db_200')
+                ->table('cashtemp')
+                ->where('id', $kbsTemporary->processed_id)
+                ->where('kode_unit', $unitCodes->first())
+                ->where('is_deleted', 0)
+                ->first();
+
+            if (! $kbsTransaction)
+            {
+                return $this->errorResponse(422, 4220, 'Transaksi kas sementara asal LPJ tidak ditemukan atau tidak sesuai unit.');
+            }
+
+            if ((int) $lpjReference['amount_total'] !== (int) $kbsTransaction->nominal)
+            {
+                return $this->errorResponse(422, 4220, 'Nominal KBS asal tidak sesuai dengan referensi LPJ.');
+            }
+
+            $alreadyPendingOrProcessed = DB::connection('db_200')
+                ->table('sakti_disbursement_temporaries')
+                ->where('client_id', $clientId)
+                ->where('payload->lpj->transaction_id', $lpjReference['transaction_id'])
+                ->whereIn('status', ['PENDING', 'PROCESSED'])
+                ->exists();
+
+            if ($alreadyPendingOrProcessed)
+            {
+                return $this->errorResponse(409, 4090, 'KBS tersebut sudah memiliki LPJ lain yang sedang atau sudah diproses di SIKEU.');
+            }
         }
 
         $employeeNumber = trim((string) $details[0]['no_pegawai']);
@@ -158,9 +220,11 @@ class SaktiDisbursementController extends Controller
                     'temporary_id' => (int) $temporary->id,
                     'customer' => $temporary->customer,
                     'disbursement_method' => $temporary->disbursement_method,
-                    'destination' => strtoupper((string) $temporary->disbursement_type) === 'CASHOUT'
-                        ? 'BKK'
-                        : 'KAS_SEMENTARA',
+                    'destination' => ! empty($payload['lpj'])
+                        ? 'BKK_LPJ'
+                        : (strtoupper((string) $temporary->disbursement_type) === 'CASHOUT'
+                            ? 'BKK'
+                            : 'KAS_SEMENTARA'),
                     'approved_amount' => (int) $temporary->approved_amount,
                 ];
             });
