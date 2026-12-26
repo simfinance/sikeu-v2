@@ -1180,6 +1180,43 @@ body:has(dialog.cf-dialog[open]) { overflow: hidden; }
     transition: transform 0.12s ease, filter 0.15s, box-shadow 0.15s;
 }
 .sakti-action span { font-size: 0.7rem; }
+
+.sakti-kbs-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 38px;
+    margin-right: 8px;
+    padding: 0 13px;
+    font: 700 0.78rem/1 inherit;
+    color: #0e7490;
+    background: linear-gradient(135deg, #ecfeff, #cffafe);
+    border: 1px solid rgba(8, 145, 178, 0.35);
+    border-radius: 11px;
+    cursor: pointer;
+    box-shadow: 0 7px 16px -10px rgba(8, 145, 178, 0.75);
+    transition: transform 0.12s ease, filter 0.15s, box-shadow 0.15s;
+}
+
+.sakti-kbs-action span {
+    font-size: 0.9rem;
+}
+
+.sakti-kbs-action:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.02);
+    box-shadow: 0 11px 20px -10px rgba(8, 145, 178, 0.85);
+}
+
+.sakti-kbs-action:active {
+    transform: scale(0.96);
+}
+
+.sakti-kbs-action:focus-visible {
+    outline: none;
+    box-shadow: var(--cf-ring);
+}
 .sakti-action:hover { transform: translateY(-1px); filter: brightness(1.07); box-shadow: 0 14px 24px -10px var(--cf-accent); }
 .sakti-action:active { transform: scale(0.96); }
 .sakti-action:focus-visible { outline: none; box-shadow: var(--cf-ring); }
