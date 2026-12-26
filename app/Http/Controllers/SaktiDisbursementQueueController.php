@@ -200,6 +200,30 @@ class SaktiDisbursementQueueController extends Controller
                     abort_if(! $kbsTransaction, 422, 'Transaksi kas sementara asal LPJ tidak ditemukan atau tidak sesuai unit.');
                     abort_if((int) $kbsTransaction->nominal !== (int) ($lpjReference['amount_total'] ?? 0), 422, 'Nominal KBS asal tidak cocok dengan referensi LPJ.');
 
+                    $kbsUnitCodes = collect($lpjReference['details'] ?? [])
+                        ->pluck('kode_unit')
+                        ->map(fn ($code): string => trim((string) $code))
+                        ->filter()
+                        ->unique()
+                        ->values();
+
+                    if ($kbsUnitCodes->isNotEmpty())
+                    {
+                        $lpjUnitCodes = collect($details)
+                            ->pluck('kode_unit')
+                            ->map(fn ($code): string => trim((string) $code))
+                            ->filter()
+                            ->unique()
+                            ->values();
+
+                        abort_if(
+                            $kbsUnitCodes->diff($lpjUnitCodes)->isNotEmpty()
+                                || $lpjUnitCodes->diff($kbsUnitCodes)->isNotEmpty(),
+                            422,
+                            'Kode unit detail LPJ tidak sama dengan KBS asal.'
+                        );
+                    }
+
                     $reportedBefore = (float) ReportCashtemp::query()
                         ->where('id_cashtemp', $kbsTransaction->id)
                         ->where('is_deleted', 0)
