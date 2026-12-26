@@ -299,10 +299,6 @@ class SaktiDisbursementQueueController extends Controller
                         );
                     }
 
-                    $reportedBefore = (float) ReportCashtemp::query()
-                        ->where('id_cashtemp', $kbsTransaction->id)
-                        ->where('is_deleted', 0)
-                        ->sum('nominal');
                     $lpjAmount = round((float) $temporary->approved_amount, 2);
 
                     $saldoAwal = DB::connection('db_200')
@@ -458,7 +454,6 @@ class SaktiDisbursementQueueController extends Controller
                         'is_deleted' => 0,
                     ]);
 
-                    $reportedAfter = $reportedBefore + $lpjAmount;
                     $kbsTransaction->update([
                         'status' => 1,
                         'updated_by' => $actor->id,
