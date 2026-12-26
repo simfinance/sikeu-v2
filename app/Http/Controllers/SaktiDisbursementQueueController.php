@@ -126,6 +126,19 @@ class SaktiDisbursementQueueController extends Controller
                         'Tujuan transaksi SAKTI tidak sesuai dengan jenis pencairannya. Tujuan tersimpan: '.$actualProcessedType.'. Tujuan seharusnya: '.$expectedProcessedType.'.'
                     );
 
+                    if (! empty($temporary->payload['lpj']))
+                    {
+                        $kbsTemporary = DB::connection('db_200')
+                            ->table('sakti_disbursement_temporaries')
+                            ->where('client_id', $temporary->client_id)
+                            ->where('transaction_id', $temporary->payload['lpj']['transaction_id'] ?? '')
+                            ->where('status', 'PROCESSED')
+                            ->where('processed_type', 'cashtemp')
+                            ->first();
+
+                        abort_if(! $kbsTemporary, 422, 'Transaksi BKK LPJ sudah diproses, tetapi KBS asal tidak dapat diverifikasi.');
+                    }
+
                     return [
                         'already_processed' => true,
                         'transaction_type' => (string) $temporary->processed_type,
