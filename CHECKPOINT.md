@@ -46,3 +46,17 @@ Status: halaman login SELESAI dan lolos uji.
 3. Halaman admin: Role (centang akses), Menu (dropdown controller), User (+ keluarkan otomatis user nonaktif), viewer 3 log.
 4. Lupa/reset/ganti password.
 5. Pruning log terjadwal (90 hari auth/activity, 180 hari error), test Pest (database terpisah).
+
+## Integrasi LPJ SAKTI — aturan penggantian KBS menjadi BKK
+
+- KBS merupakan hutang pegawai kepada kasir dan harus diselesaikan penuh berdasarkan nominal KBS awal.
+- Ketika LPJ diproses, status KBS asal wajib ditutup/selesai tanpa bergantung pada nominal LPJ, sisa KBS, atau akumulasi nominal laporan sebelumnya.
+- LPJ menghasilkan transaksi BKK baru. Nominal BKK selalu mengikuti nominal LPJ yang disetujui, baik lebih kecil, sama, maupun lebih besar dari nominal KBS.
+- Penyelesaian KBS dan pengeluaran BKK adalah dua pergerakan kas yang berbeda: nominal KBS masuk/diterima kasir terlebih dahulu, kemudian nominal LPJ keluar melalui BKK.
+- Selisih nominal KBS dan LPJ tidak boleh menolak proses LPJ:
+  - LPJ lebih kecil: selisih tetap menjadi dana kasir setelah BKK.
+  - LPJ sama: tidak ada selisih.
+  - LPJ lebih besar: selisih menjadi tambahan pengeluaran kasir melalui BKK.
+- Kasir harus melihat nominal KBS, nominal BKK/LPJ, dan informasi selisih sebelum memproses.
+- **Saldo kasir belum diubah pada tahap ini.** Perhitungan dan pencatatan saldo untuk penerimaan penuh KBS dan pengeluaran BKK dikerjakan terpisah pada tahap terakhir.
+- Alur CASHOUT/BKK biasa dan KBS biasa tetap tidak berubah.
