@@ -114,6 +114,21 @@
     </form>
 </dialog>
 
+<dialog class="cf-dialog cf-dialog--sakti sakti-dialog" id="sakti-kbs-dialog" aria-labelledby="sakti-kbs-title">
+    <div class="cashin-form">
+        <div class="cashin-dialog-header">
+            <div>
+                <h2 id="sakti-kbs-title">KBS Terkait</h2>
+                <p>Informasi Kas Bon Sementara yang menjadi dasar pengajuan LPJ.</p>
+            </div>
+            <button type="button" class="cashin-dialog-close" id="sakti-kbs-close" aria-label="Tutup">×</button>
+        </div>
+        <div class="cashin-dialog-body" id="sakti-kbs-body">
+            <p class="sakti-confirm-error">Data KBS belum tersedia.</p>
+        </div>
+    </div>
+</dialog>
+
 @push('scripts')
     <script>
         (() => {
@@ -139,6 +154,9 @@
             const dlgSubmit = el('sakti-confirm-submit');
             const dlgError = el('sakti-confirm-error');
             const dlgStatus = el('sakti-confirm-status');
+            const kbsDlg = el('sakti-kbs-dialog');
+            const kbsDlgBody = el('sakti-kbs-body');
+            const kbsDlgClose = el('sakti-kbs-close');
 
             const dataUrl = @json(route('cashflow.sakti.data'));
             const processUrl = @json(route('cashflow.sakti.process'));
@@ -246,7 +264,9 @@
                         (items.length
                             ? '<button type="button" class="sakti-toggle" data-toggle="' + id + '" aria-expanded="' + open + '">Rincian (' + items.length + ') <span aria-hidden="true">▾</span></button>'
                             : '') + '</td>' +
-                    '<td class="text-right"><button type="button" class="sakti-action" data-process-id="' + id + '">' +
+                    '<td class="text-right">' +
+                        (row.is_lpj ? '<button type="button" class="sakti-action" data-kbs-id="' + id + '" style="margin-right:.4rem;background:var(--surface-muted,#e5e7eb);color:var(--text,#111827);">Lihat KBS</button>' : '') +
+                        '<button type="button" class="sakti-action" data-process-id="' + id + '">' +
                         '<span aria-hidden="true">▶</span> Proses</button></td>' +
                     '</tr>' +
                     (items.length
@@ -351,6 +371,41 @@
 
             /* ---------- aksi di tabel ---------- */
             body.addEventListener('click', (event) => {
+                const kbsButton = event.target.closest('[data-kbs-id]');
+                if (kbsButton) {
+                    const row = rowsById.get(Number(kbsButton.dataset.kbsId));
+                    const kbs = row?.related_kbs;
+
+                    if (!kbs) {
+                        kbsDlgBody.innerHTML = '<p class="sakti-confirm-error">Data KBS terkait tidak ditemukan. Pastikan transaksi KBS asal sudah diproses di SIKEU.</p>';
+                    } else {
+                        const field = (label, value) =>
+                            '<div class="sakti-confirm-grid"><div><dt>' + escapeHtml(label) + '</dt><dd>' + escapeHtml(value ?? '—') + '</dd></div></div>';
+                        const reports = (kbs.reports || []).length
+                            ? '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Pelapor</th><th>Keterangan</th><th class="text-right">Nominal</th></tr></thead><tbody>' +
+                                kbs.reports.map((report) => '<tr><td>' + escapeHtml(report.tanggal) + '</td><td>' + escapeHtml(report.pelapor) + '</td><td>' + escapeHtml(report.keterangan) + '</td><td class="text-right">Rp ' + escapeHtml(report.nominal_format) + '</td></tr>').join('') +
+                                '</tbody></table></div>'
+                            : '<p>Belum ada riwayat laporan pada KBS ini.</p>';
+
+                        kbsDlgBody.innerHTML =
+                            '<div class="sakti-confirm-amount"><small>Nominal KBS</small><strong>Rp ' + escapeHtml(kbs.nominal_format) + '</strong></div>' +
+                            '<dl class="sakti-confirm-grid">' +
+                                '<div><dt>Nomor Pengajuan KBS</dt><dd>' + escapeHtml(kbs.request_number) + '</dd></div>' +
+                                '<div><dt>ID Transaksi SAKTI</dt><dd>' + escapeHtml(kbs.transaction_id) + '</dd></div>' +
+                                '<div><dt>Nomor Transaksi SIKEU</dt><dd>' + escapeHtml(kbs.kode_transaksi) + '</dd></div>' +
+                                '<div><dt>Tanggal KBS</dt><dd>' + escapeHtml(kbs.tanggal) + '</dd></div>' +
+                                '<div><dt>Nama Pegawai</dt><dd>' + escapeHtml(kbs.customer) + '</dd></div>' +
+                                '<div><dt>Kode Unit</dt><dd>' + escapeHtml(kbs.kode_unit) + '</dd></div>' +
+                                '<div><dt>Sudah Dilaporkan</dt><dd>Rp ' + escapeHtml(kbs.reported_amount_format) + '</dd></div>' +
+                                '<div><dt>Sisa Belum Dilaporkan</dt><dd>Rp ' + escapeHtml(kbs.remaining_amount_format) + '</dd></div>' +
+                                '<div><dt>Status KBS</dt><dd>' + escapeHtml(kbs.status) + '</dd></div>' +
+                            '</dl><h3>Riwayat Laporan KBS</h3>' + reports;
+                    }
+
+                    kbsDlg.showModal();
+                    return;
+                }
+
                 const toggle = event.target.closest('[data-toggle]');
                 if (toggle) {
                     const id = Number(toggle.dataset.toggle);
@@ -364,6 +419,11 @@
 
                 const button = event.target.closest('[data-process-id]');
                 if (button) openConfirm(Number(button.dataset.processId));
+            });
+
+            kbsDlgClose.addEventListener('click', () => kbsDlg.close());
+            kbsDlg.addEventListener('click', (event) => {
+                if (event.target === kbsDlg) kbsDlg.close();
             });
 
             /* ---------- dialog konfirmasi ---------- */
