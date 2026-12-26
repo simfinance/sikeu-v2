@@ -303,11 +303,7 @@ class SaktiDisbursementQueueController extends Controller
                         ->where('id_cashtemp', $kbsTransaction->id)
                         ->where('is_deleted', 0)
                         ->sum('nominal');
-                    $remainingKbs = round((float) $kbsTransaction->nominal - $reportedBefore, 2);
                     $lpjAmount = round((float) $temporary->approved_amount, 2);
-
-                    abort_if($remainingKbs <= 0, 422, 'KBS asal sudah seluruhnya dilaporkan.');
-                    abort_if($lpjAmount > $remainingKbs, 422, 'Nominal LPJ melebihi sisa KBS yang belum dilaporkan.');
 
                     $saldoAwal = DB::connection('db_200')
                         ->table('saldo_awal')
@@ -316,18 +312,7 @@ class SaktiDisbursementQueueController extends Controller
                         ->lockForUpdate()
                         ->first();
 
-                    abort_if(! $saldoAwal, 422, 'Saldo kas awal kasir belum tersedia untuk menerima LPJ.');
-
-                    $nominalOldBalance = (float) $saldoAwal->nominal_kas;
-                    $nominalNewBalance = $nominalOldBalance + $lpjAmount;
-
-                    DB::connection('db_200')
-                        ->table('saldo_awal')
-                        ->where('id', $saldoAwal->id)
-                        ->update([
-                            'nominal_kas' => $nominalNewBalance,
-                            'updated_at' => now(),
-                        ]);
+                    abort_if(! $saldoAwal, 422, 'Saldo kas awal kasir belum tersedia untuk mencatat laporan LPJ.');
                 }
                 else
                 {
@@ -475,7 +460,7 @@ class SaktiDisbursementQueueController extends Controller
 
                     $reportedAfter = $reportedBefore + $lpjAmount;
                     $kbsTransaction->update([
-                        'status' => $reportedAfter >= (float) $kbsTransaction->nominal ? 1 : 0,
+                        'status' => 1,
                         'updated_by' => $actor->id,
                     ]);
 
@@ -486,12 +471,7 @@ class SaktiDisbursementQueueController extends Controller
                         'activity' => 'Menerima laporan LPJ dari SAKTI '.$temporary->request_number.' dengan nominal '.number_format($lpjAmount).'. KBS: '.$kbsTransaction->kode_transaksi,
                     ]);
 
-                    LogCashTransaction::query()->create([
-                        'type' => 'saldo_awal',
-                        'id_transaksi' => $saldoAwal->id,
-                        'author' => $actor->id,
-                        'activity' => 'Saldo awal kasir bertambah dari laporan LPJ SAKTI. Saldo lama: '.number_format($nominalOldBalance).' => saldo baru: '.number_format($nominalNewBalance),
-                    ]);
+
                 }
 
                 $temporary->update([
