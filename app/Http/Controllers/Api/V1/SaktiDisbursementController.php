@@ -122,6 +122,17 @@ class SaktiDisbursementController extends Controller
                 ->where('is_deleted', 0)
                 ->first();
 
+            $reportedAmount = (float) DB::connection('db_200')
+                ->table('report_cashtemp')
+                ->where('id_cashtemp', $kbsTransaction->id)
+                ->where('is_deleted', 0)
+                ->sum('nominal');
+
+            if (round((float) $kbsTransaction->nominal - $reportedAmount, 2) <= 0)
+            {
+                return $this->errorResponse(409, 4090, 'KBS asal sudah seluruhnya dilaporkan dan tidak dapat menerima LPJ baru.');
+            }
+
             if (! $kbsTransaction)
             {
                 return $this->errorResponse(422, 4220, 'Transaksi kas sementara asal LPJ tidak ditemukan atau tidak sesuai unit.');
