@@ -39,6 +39,72 @@ class SaktiDisbursementQueueController extends Controller
         return response()->json([
             'data' => $rows->map(function (SaktiDisbursementTemporary $row): array
             {
+                $lpjReference = $row->payload['lpj'] ?? null;
+                $relatedKbs = null;
+
+                if (is_array($lpjReference) && $lpjReference !== [])
+                {
+                    $kbsTemporary = SaktiDisbursementTemporary::query()
+                        ->where('client_id', $row->client_id)
+                        ->where('transaction_id', $lpjReference['transaction_id'] ?? '')
+                        ->where('request_id', $lpjReference['request_id'] ?? '')
+                        ->where('request_number', $lpjReference['request_number'] ?? '')
+                        ->where('disbursement_type', 'KBS')
+                        ->where('status', 'PROCESSED')
+                        ->where('processed_type', 'cashtemp')
+                        ->first();
+
+                    if ($kbsTemporary)
+                    {
+                        $kbsTransaction = Cashtemp::query()
+                            ->whereKey($kbsTemporary->processed_id)
+                            ->where('is_deleted', 0)
+                            ->first();
+
+                        if ($kbsTransaction)
+                        {
+                            $reports = ReportCashtemp::query()
+                                ->where('id_cashtemp', $kbsTransaction->id)
+                                ->where('is_deleted', 0)
+                                ->orderBy('tanggal_report')
+                                ->orderBy('id')
+                                ->get();
+
+                            $reportedAmount = (float) $reports->sum('nominal');
+                            $remainingAmount = max(0, (float) $kbsTransaction->nominal - $reportedAmount);
+
+                            $relatedKbs = [
+                                'request_number' => $kbsTemporary->request_number,
+                                'transaction_id' => $kbsTemporary->transaction_id,
+                                'kode_transaksi' => $kbsTransaction->kode_transaksi,
+                                'tanggal' => $kbsTransaction->tanggal
+                                    ? Carbon::parse($kbsTransaction->tanggal)->format('d/m/Y')
+                                    : '-',
+                                'customer' => $kbsTransaction->customer,
+                                'kode_unit' => $kbsTransaction->kode_unit,
+                                'nominal' => (float) $kbsTransaction->nominal,
+                                'nominal_format' => number_format((float) $kbsTransaction->nominal),
+                                'reported_amount' => $reportedAmount,
+                                'reported_amount_format' => number_format($reportedAmount),
+                                'remaining_amount' => $remainingAmount,
+                                'remaining_amount_format' => number_format($remainingAmount),
+                                'status' => (int) $kbsTransaction->status === 1
+                                    ? 'Sudah dilaporkan seluruhnya'
+                                    : 'Belum dilaporkan seluruhnya',
+                                'reports' => $reports->map(fn (ReportCashtemp $report): array => [
+                                    'tanggal' => $report->tanggal_report
+                                        ? Carbon::parse($report->tanggal_report)->format('d/m/Y')
+                                        : '-',
+                                    'pelapor' => $report->pelapor,
+                                    'keterangan' => $report->keterangan,
+                                    'nominal' => (float) $report->nominal,
+                                    'nominal_format' => number_format((float) $report->nominal),
+                                ])->values()->all(),
+                            ];
+                        }
+                    }
+                }
+
                 return [
                     'id' => $row->id,
                     'transaction_id' => $row->transaction_id,
@@ -48,16 +114,17 @@ class SaktiDisbursementQueueController extends Controller
                     'no_pegawai' => $row->no_pegawai,
                     'kode_unit' => $row->kode_unit,
                     'disbursement_method' => $row->disbursement_method,
-                    'destination' => ! empty($row->payload['lpj'])
+                    'destination' => ! empty($lpjReference)
                         ? 'BKK · LPJ'
                         : match (strtoupper(trim((string) $row->disbursement_type))) {
                             'CASHOUT' => 'BKK',
                             'KBS' => 'Kas Sementara',
                             default => 'Jenis pencairan tidak valid',
                         },
-                    'is_lpj' => ! empty($row->payload['lpj']),
-                    'lpj_kbs_request_number' => $row->payload['lpj']['request_number'] ?? null,
-                    'lpj_kbs_transaction_id' => $row->payload['lpj']['transaction_id'] ?? null,
+                    'is_lpj' => ! empty($lpjReference),
+                    'lpj_kbs_request_number' => $lpjReference['request_number'] ?? null,
+                    'lpj_kbs_transaction_id' => $lpjReference['transaction_id'] ?? null,
+                    'related_kbs' => $relatedKbs,
                     'approved_amount' => (int) $row->approved_amount,
                     'approved_amount_format' => number_format((int) $row->approved_amount),
                     'notification_pending' => false,
@@ -67,7 +134,6 @@ class SaktiDisbursementQueueController extends Controller
             })->values(),
         ]);
     }
-
     public function process(
         Request $request,
         PushSaktiDisbursementCompleted $completionNotifier
