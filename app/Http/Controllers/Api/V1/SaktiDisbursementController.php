@@ -195,6 +195,19 @@ class SaktiDisbursementController extends Controller
                     );
                 }
 
+                $storedPayload = $payload;
+
+                if (is_array($storedPayload['lpj'] ?? null))
+                {
+                    $storedPayload['lpj']['note'] = preg_match(
+                        '/Catatan\\s+LPJ\\s*:\\s*(.*?)(?=\\r?\\n|$)/isu',
+                        (string) ($payload['notes'] ?? ''),
+                        $matches
+                    ) === 1
+                        ? trim($matches[1])
+                        : '';
+                }
+
                 $temporary = SaktiDisbursementTemporary::query()->create([
                     'client_id' => $clientId,
                     'transaction_id' => $payload['transaction_id'],
@@ -210,7 +223,7 @@ class SaktiDisbursementController extends Controller
                     'no_pegawai' => $employeeNumber,
                     'customer' => trim((string) $employeeName),
                     'kode_unit' => $unitCodes->first(),
-                    'payload' => $payload,
+                    'payload' => $storedPayload,
                     'status' => 'PENDING',
                 ]);
 
@@ -221,7 +234,7 @@ class SaktiDisbursementController extends Controller
                         'transaction_id' => $payload['transaction_id'],
                         'cashout_id' => null,
                         'temporary_id' => $temporary->id,
-                        'payload' => json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                        'payload' => json_encode($storedPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ]);
