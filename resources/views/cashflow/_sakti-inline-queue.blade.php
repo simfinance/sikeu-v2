@@ -440,10 +440,37 @@
                 el('sakti-confirm-date').textContent = row.approved_at || '—';
                 el('sakti-confirm-person').textContent = (row.customer || '—') + (row.no_pegawai ? ' · ' + row.no_pegawai : '');
                 el('sakti-confirm-trx').textContent = row.transaction_id || '—';
+                let lpjNotice = '';
+
+                if (row.is_lpj) {
+                    const kbsAmount = Number(row.related_kbs?.nominal || 0);
+                    const lpjAmount = toNumber(row);
+                    const difference = Math.abs(kbsAmount - lpjAmount);
+                    const differenceText = 'Rp ' + Math.round(difference).toLocaleString('id-ID');
+
+                    let differenceMessage = 'Nominal LPJ sama dengan KBS.';
+
+                    if (lpjAmount < kbsAmount) {
+                        differenceMessage = 'Nominal LPJ lebih kecil dari KBS. Selisih ' + differenceText + ' tetap menjadi dana kasir setelah BKK dibukukan.';
+                    } else if (lpjAmount > kbsAmount) {
+                        differenceMessage = 'Nominal LPJ lebih besar dari KBS. BKK tetap mengikuti nominal LPJ dan selisih ' + differenceText + ' menjadi tambahan pengeluaran kasir.';
+                    }
+
+                    lpjNotice =
+                        '<div class="sakti-confirm-route" role="note">' +
+                            '<strong>Penggantian KBS menjadi BKK</strong>' +
+                            '<span>Nominal KBS yang diselesaikan: Rp ' + escapeHtml(row.related_kbs?.nominal_format || '0') + '</span>' +
+                            '<span>Nominal BKK dari LPJ: Rp ' + escapeHtml(row.approved_amount_format) + '</span>' +
+                            '<span>' + escapeHtml(differenceMessage) + '</span>' +
+                            '<span>KBS ditutup penuh. Nominal BKK tetap mengikuti LPJ, bukan nominal KBS.</span>' +
+                        '</div>';
+                }
+
                 el('sakti-confirm-route').innerHTML =
                     '<span class="sakti-route sakti-route--' + route.kind + '"><i aria-hidden="true">' + route.icon + '</i>' +
                     escapeHtml(row.destination) + '</span>' +
-                    '<span>Pengajuan akan diteruskan menjadi transaksi pada jalur ini.</span>';
+                    '<span>Pengajuan akan diteruskan menjadi transaksi pada jalur ini.</span>' +
+                    lpjNotice;
 
                 el('sakti-confirm-items-wrap').hidden = items.length === 0;
                 el('sakti-confirm-items').innerHTML = itemsHtml(items);
