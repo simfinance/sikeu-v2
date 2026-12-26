@@ -122,6 +122,16 @@ class SaktiDisbursementController extends Controller
                 ->where('is_deleted', 0)
                 ->first();
 
+            if (! $kbsTransaction)
+            {
+                return $this->errorResponse(422, 4220, 'Transaksi kas sementara asal LPJ tidak ditemukan atau tidak sesuai unit.');
+            }
+
+            if ((int) $lpjReference['amount_total'] !== (int) $kbsTransaction->nominal)
+            {
+                return $this->errorResponse(422, 4220, 'Nominal KBS asal tidak sesuai dengan referensi LPJ.');
+            }
+
             $reportedAmount = (float) DB::connection('db_200')
                 ->table('report_cashtemp')
                 ->where('id_cashtemp', $kbsTransaction->id)
@@ -131,16 +141,6 @@ class SaktiDisbursementController extends Controller
             if (round((float) $kbsTransaction->nominal - $reportedAmount, 2) <= 0)
             {
                 return $this->errorResponse(409, 4090, 'KBS asal sudah seluruhnya dilaporkan dan tidak dapat menerima LPJ baru.');
-            }
-
-            if (! $kbsTransaction)
-            {
-                return $this->errorResponse(422, 4220, 'Transaksi kas sementara asal LPJ tidak ditemukan atau tidak sesuai unit.');
-            }
-
-            if ((int) $lpjReference['amount_total'] !== (int) $kbsTransaction->nominal)
-            {
-                return $this->errorResponse(422, 4220, 'Nominal KBS asal tidak sesuai dengan referensi LPJ.');
             }
 
             $alreadyPendingOrProcessed = DB::connection('db_200')
