@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Cashin;
 use App\Models\Cashout;
 use App\Models\Cashtemp;
 use App\Models\LogCashTransaction;
@@ -317,6 +318,57 @@ class SaktiDisbursementQueueController extends Controller
                         : 'cashtemp';
                 }
 
+                if ($isLpj)
+                {
+                    $lastCashin = Cashin::query()
+                        ->where('kode_unit', $temporary->kode_unit)
+                        ->where('is_deleted', 0)
+                        ->whereMonth('tanggal', Carbon::parse($tanggal)->month)
+                        ->whereYear('tanggal', Carbon::parse($tanggal)->year)
+                        ->orderByDesc('kode_transaksi')
+                        ->lockForUpdate()
+                        ->value('kode_transaksi');
+
+                    $cashinSequence = $lastCashin
+                        ? (int) substr((string) $lastCashin, 1, 2) + 1
+                        : 1;
+
+                    $cashinCode = 'm'.sprintf('%02d', $cashinSequence).Carbon::parse($tanggal)->format('my');
+                    $kbsAmount = (int) $kbsTransaction->nominal;
+
+                    $cashinTransaction = Cashin::query()->create([
+                        'kode_transaksi' => $cashinCode,
+                        'token' => sha1($cashinCode.now()->format('YmdHis').$temporary->transaction_id),
+                        'tanggal' => $tanggal,
+                        'customer' => $temporary->customer,
+                        'nominal' => $kbsAmount,
+                        'keterangan' => trim(
+                            'Penerimaan pengembalian KBS '.$kbsTransaction->kode_transaksi.
+                            ' dari pegawai melalui LPJ SAKTI '.$temporary->request_number.
+                            ' ('.$temporary->transaction_id.').'
+                        ),
+                        'deskripsi' => [[
+                            'no_bukti_1' => $kbsTransaction->kode_transaksi,
+                            'akun_1' => '',
+                            'deskripsi_1' => 'Pengembalian penuh KBS '.$kbsTransaction->kode_transaksi,
+                            'nominal_1' => $kbsAmount,
+                        ]],
+                        'status' => 0,
+                        'kode_unit' => $temporary->kode_unit,
+                        'created_by' => $actor->id,
+                    ]);
+
+                    LogCashTransaction::query()->create([
+                        'type' => 'cashin',
+                        'id_transaksi' => $cashinTransaction->id,
+                        'author' => $actor->id,
+                        'activity' => 'Penerimaan pengembalian KBS '.$kbsTransaction->kode_transaksi.
+                            ' dari LPJ SAKTI '.$temporary->request_number.
+                            ' dicatat sebesar nominal KBS awal '.number_format($kbsAmount).
+                            '. BKK LPJ dicatat terpisah sesuai nominal LPJ.',
+                    ]);
+                }
+
                 if ($destination === 'cashout')
                 {
                     $lastInvoice = Cashout::query()
@@ -376,7 +428,9 @@ class SaktiDisbursementQueueController extends Controller
 
                     if ($isLpj)
                     {
-                        $cashoutDescription .= ' | LPJ menutup KBS '.$kbsTransaction->kode_transaksi;
+                        $cashoutDescription .= ' | LPJ menutup KBS '.$kbsTransaction->kode_transaksi.
+                            ' | BKM pengembalian '.$cashinTransaction->kode_transaksi.
+                            ' sebesar Rp '.number_format((float) $kbsTransaction->nominal);
                     }
 
                     $transaction = Cashout::query()->create([
