@@ -265,7 +265,7 @@
                             ? '<button type="button" class="sakti-toggle" data-toggle="' + id + '" aria-expanded="' + open + '">Rincian (' + items.length + ') <span aria-hidden="true">▾</span></button>'
                             : '') + '</td>' +
                     '<td class="text-right">' +
-                        (row.is_lpj ? '<button type="button" class="sakti-action" data-kbs-id="' + id + '" style="margin-right:.4rem;background:var(--surface-muted,#e5e7eb);color:var(--text,#111827);">Lihat KBS</button>' : '') +
+                        (row.is_lpj ? '<button type="button" class="sakti-kbs-action" data-kbs-id="' + id + '"><span aria-hidden="true">◉</span> Lihat KBS</button>' : '') +
                         '<button type="button" class="sakti-action" data-process-id="' + id + '">' +
                         '<span aria-hidden="true">▶</span> Proses</button></td>' +
                     '</tr>' +
@@ -395,7 +395,6 @@
                                 '<div><dt>Nomor Transaksi SIKEU</dt><dd>' + escapeHtml(kbs.kode_transaksi) + '</dd></div>' +
                                 '<div><dt>Tanggal KBS</dt><dd>' + escapeHtml(kbs.tanggal) + '</dd></div>' +
                                 '<div><dt>Nama Pegawai</dt><dd>' + escapeHtml(kbs.customer) + '</dd></div>' +
-                                '<div><dt>Kode Unit</dt><dd>' + escapeHtml(kbs.kode_unit) + '</dd></div>' +
                                 '<div><dt>Sudah Dilaporkan</dt><dd>Rp ' + escapeHtml(kbs.reported_amount_format) + '</dd></div>' +
                                 '<div><dt>Sisa Belum Dilaporkan</dt><dd>Rp ' + escapeHtml(kbs.remaining_amount_format) + '</dd></div>' +
                                 '<div><dt>Status KBS</dt><dd>' + escapeHtml(kbs.status) + '</dd></div>' +
