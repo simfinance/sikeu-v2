@@ -77,6 +77,78 @@
                 color: var(--text-muted, #6b7280);
                 font-size: .9rem;
             }
+
+            .sakti-queue__kbs-dialog {
+                width: min(680px, calc(100% - 2rem));
+                max-height: min(85vh, 760px);
+                padding: 0;
+                border: 1px solid var(--border, #e5e7eb);
+                border-radius: .9rem;
+                background: var(--surface, #fff);
+                color: var(--text, #111827);
+                box-shadow: 0 24px 70px rgb(15 23 42 / 25%);
+            }
+
+            .sakti-queue__kbs-dialog::backdrop {
+                background: rgb(15 23 42 / 55%);
+                backdrop-filter: blur(3px);
+            }
+
+            .sakti-queue__kbs-content {
+                display: grid;
+                gap: 1rem;
+                padding: 1.25rem;
+            }
+
+            .sakti-queue__kbs-header {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                gap: 1rem;
+            }
+
+            .sakti-queue__kbs-grid {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: .75rem;
+            }
+
+            .sakti-queue__kbs-field {
+                padding: .75rem;
+                border: 1px solid var(--border, #e5e7eb);
+                border-radius: .65rem;
+                min-width: 0;
+            }
+
+            .sakti-queue__kbs-field small {
+                display: block;
+                margin-bottom: .25rem;
+                color: var(--text-muted, #6b7280);
+            }
+
+            .sakti-queue__kbs-field strong {
+                overflow-wrap: anywhere;
+            }
+
+            .sakti-queue__kbs-reports {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: .88rem;
+            }
+
+            .sakti-queue__kbs-reports th,
+            .sakti-queue__kbs-reports td {
+                padding: .6rem;
+                border-bottom: 1px solid var(--border, #e5e7eb);
+                text-align: left;
+                vertical-align: top;
+            }
+
+            @media (max-width: 640px) {
+                .sakti-queue__kbs-grid {
+                    grid-template-columns: 1fr;
+                }
+            }
         </style>
     @endpush
 
@@ -111,6 +183,19 @@
         </div>
     </section>
 
+    <dialog class="sakti-queue__kbs-dialog" id="sakti-queue-kbs-dialog">
+        <div class="sakti-queue__kbs-content">
+            <div class="sakti-queue__kbs-header">
+                <div>
+                    <h2 class="card-title" id="sakti-queue-kbs-title">KBS Terkait</h2>
+                    <p class="sakti-queue__notice">Informasi transaksi Kas Bon Sementara yang menjadi dasar LPJ.</p>
+                </div>
+                <button type="button" class="sakti-queue__action" id="sakti-queue-kbs-close">Tutup</button>
+            </div>
+            <div id="sakti-queue-kbs-body"></div>
+        </div>
+    </dialog>
+
     @push('scripts')
         <script>
             (() =>
@@ -120,6 +205,10 @@
                 const dataUrl = @json(route('cashflow.sakti.data'));
                 const processUrl = @json(route('cashflow.sakti.process'));
                 const csrf = @json(csrf_token());
+                const kbsDialog = document.getElementById('sakti-queue-kbs-dialog');
+                const kbsDialogBody = document.getElementById('sakti-queue-kbs-body');
+                const kbsDialogTitle = document.getElementById('sakti-queue-kbs-title');
+                const kbsDialogClose = document.getElementById('sakti-queue-kbs-close');
 
                 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (character) => ({
                     '&': '&amp;',
@@ -154,7 +243,7 @@
                             '<td>' + escapeHtml(row.kode_unit) + '</td>' +
                             '<td><span class="sakti-queue__method">' + escapeHtml(row.destination) + '</span>' + (row.is_lpj ? '<div class="sakti-queue__detail">Menutup KBS: ' + escapeHtml(row.lpj_kbs_request_number || '-') + '</div>' : '') + '</td>' +
                             '<td>Rp ' + escapeHtml(row.approved_amount_format) + '<div class="sakti-queue__detail">' + details + '</div></td>' +
-                            '<td><button type="button" class="sakti-queue__action" data-process-id="' + Number(row.id) + '">' + (row.notification_pending ? 'Kirim ulang notifikasi DONE' : 'Proses sesuai jalur') + '</button></td>' +
+                            '<td>' + (row.is_lpj ? '<button type="button" class="sakti-queue__action" data-kbs-id="' + Number(row.id) + '" style="margin-right:.4rem;background:var(--surface-muted,#e5e7eb);color:var(--text,#111827);">Lihat KBS</button>' : '') + '<button type="button" class="sakti-queue__action" data-process-id="' + Number(row.id) + '">' + (row.notification_pending ? 'Kirim ulang notifikasi DONE' : 'Proses sesuai jalur') + '</button></td>' +
                             '</tr>';
                     }).join('');
                 };
@@ -189,6 +278,44 @@
 
                 body.addEventListener('click', async (event) =>
                 {
+                    const kbsButton = event.target.closest('[data-kbs-id]');
+
+                    if (kbsButton)
+                    {
+                        const row = (window.saktiQueueRows || []).find((item) => Number(item.id) === Number(kbsButton.dataset.kbsId));
+                        const kbs = row?.related_kbs;
+
+                        kbsDialogTitle.textContent = 'KBS Terkait · ' + (kbs?.request_number || row?.lpj_kbs_request_number || '-');
+
+                        if (!kbs)
+                        {
+                            kbsDialogBody.innerHTML = '<p class="sakti-queue__notice">Data KBS terkait tidak ditemukan di SIKEU. Periksa apakah transaksi KBS sudah diproses kasir.</p>';
+                        }
+                        else
+                        {
+                            const field = (label, value) => '<div class="sakti-queue__kbs-field"><small>' + escapeHtml(label) + '</small><strong>' + escapeHtml(value ?? '-') + '</strong></div>';
+                            const reports = (kbs.reports || []).length
+                                ? '<div class="sakti-queue__table-wrap"><table class="sakti-queue__kbs-reports"><thead><tr><th>Tanggal</th><th>Pelapor</th><th>Keterangan</th><th>Nominal</th></tr></thead><tbody>' + kbs.reports.map((report) => '<tr><td>' + escapeHtml(report.tanggal) + '</td><td>' + escapeHtml(report.pelapor) + '</td><td>' + escapeHtml(report.keterangan) + '</td><td>Rp ' + escapeHtml(report.nominal_format) + '</td></tr>').join('') + '</tbody></table></div>'
+                                : '<p class="sakti-queue__notice">Belum ada riwayat laporan pada KBS ini.</p>';
+
+                            kbsDialogBody.innerHTML = '<div class="sakti-queue__kbs-grid">' +
+                                field('Nomor Pengajuan KBS', kbs.request_number) +
+                                field('ID Transaksi SAKTI', kbs.transaction_id) +
+                                field('Nomor Transaksi SIKEU', kbs.kode_transaksi) +
+                                field('Tanggal KBS', kbs.tanggal) +
+                                field('Nama Pegawai', kbs.customer) +
+                                field('Kode Unit', kbs.kode_unit) +
+                                field('Nominal KBS', 'Rp ' + kbs.nominal_format) +
+                                field('Sudah Dilaporkan', 'Rp ' + kbs.reported_amount_format) +
+                                field('Sisa Belum Dilaporkan', 'Rp ' + kbs.remaining_amount_format) +
+                                field('Status KBS', kbs.status) +
+                                '</div><h3 class="card-title">Riwayat Laporan KBS</h3>' + reports;
+                        }
+
+                        kbsDialog.showModal();
+                        return;
+                    }
+
                     const button = event.target.closest('[data-process-id]');
                     if (!button)
                     {
@@ -236,6 +363,16 @@
                     {
                         window.alert(error.message);
                         button.disabled = false;
+                    }
+                });
+
+                kbsDialogClose.addEventListener('click', () => kbsDialog.close());
+
+                kbsDialog.addEventListener('click', (event) =>
+                {
+                    if (event.target === kbsDialog)
+                    {
+                        kbsDialog.close();
                     }
                 });
 
