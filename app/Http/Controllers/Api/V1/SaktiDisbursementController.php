@@ -30,7 +30,7 @@ class SaktiDisbursementController extends Controller
             'disbursement_method' => ['required', 'string', 'in:TUNAI'],
             'disbursement_type' => ['required', 'string', 'in:CASHOUT,KBS'],
             'lpj' => ['nullable', 'array'],
-            'lpj.transaction_id' => ['required_with:lpj', 'string', 'max:100', 'regex:/\\ASAKTI-DSP-\\d{6,}\\z/'],
+            'lpj.transaction_id' => ['required_with:lpj', 'string', 'max:100', 'regex:/\ASAKTI-DSP-\d{6,}\z/'],
             'lpj.request_id' => ['required_with:lpj', 'string', 'max:100'],
             'lpj.request_number' => ['required_with:lpj', 'string', 'max:100'],
             'lpj.amount_total' => ['required_with:lpj', 'integer', 'min:1'],
