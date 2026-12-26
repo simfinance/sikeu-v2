@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Cashout;
 use App\Models\Cashtemp;
+use App\Models\LogCashTransaction;
+use App\Models\ReportCashtemp;
 use App\Models\SaktiDisbursementTemporary;
 use App\Services\PushSaktiDisbursementCompleted;
 use Illuminate\Http\JsonResponse;
@@ -46,11 +48,16 @@ class SaktiDisbursementQueueController extends Controller
                     'no_pegawai' => $row->no_pegawai,
                     'kode_unit' => $row->kode_unit,
                     'disbursement_method' => $row->disbursement_method,
-                    'destination' => match (strtoupper(trim((string) $row->disbursement_type))) {
-                        'CASHOUT' => 'BKK',
-                        'KBS' => 'Kas Sementara',
-                        default => 'Jenis pencairan tidak valid',
-                    },
+                    'destination' => ! empty($row->payload['lpj'])
+                        ? 'BKK · LPJ'
+                        : match (strtoupper(trim((string) $row->disbursement_type))) {
+                            'CASHOUT' => 'BKK',
+                            'KBS' => 'Kas Sementara',
+                            default => 'Jenis pencairan tidak valid',
+                        },
+                    'is_lpj' => ! empty($row->payload['lpj']),
+                    'lpj_kbs_request_number' => $row->payload['lpj']['request_number'] ?? null,
+                    'lpj_kbs_transaction_id' => $row->payload['lpj']['transaction_id'] ?? null,
                     'approved_amount' => (int) $row->approved_amount,
                     'approved_amount_format' => number_format((int) $row->approved_amount),
                     'notification_pending' => false,
@@ -148,9 +155,74 @@ class SaktiDisbursementQueueController extends Controller
                     'Jenis pencairan SAKTI tidak valid. Transaksi tidak dapat diproses.'
                 );
 
-                $destination = $disbursementType === 'CASHOUT'
-                    ? 'cashout'
-                    : 'cashtemp';
+                $lpjReference = $payload['lpj'] ?? null;
+                $isLpj = is_array($lpjReference) && $lpjReference !== [];
+
+                if ($isLpj)
+                {
+                    abort_unless($disbursementType === 'CASHOUT', 422, 'Jenis transaksi LPJ tidak sesuai.');
+                    $destination = 'cashout';
+
+                    $kbsTemporary = DB::connection('db_200')
+                        ->table('sakti_disbursement_temporaries')
+                        ->where('client_id', $temporary->client_id)
+                        ->where('transaction_id', $lpjReference['transaction_id'] ?? '')
+                        ->where('request_id', $lpjReference['request_id'] ?? '')
+                        ->where('request_number', $lpjReference['request_number'] ?? '')
+                        ->where('disbursement_type', 'KBS')
+                        ->where('status', 'PROCESSED')
+                        ->where('processed_type', 'cashtemp')
+                        ->lockForUpdate()
+                        ->first();
+
+                    abort_if(! $kbsTemporary, 422, 'KBS asal LPJ tidak ditemukan atau belum diproses oleh kasir SIKEU.');
+
+                    $kbsTransaction = Cashtemp::query()
+                        ->whereKey($kbsTemporary->processed_id)
+                        ->where('kode_unit', $temporary->kode_unit)
+                        ->where('is_deleted', 0)
+                        ->lockForUpdate()
+                        ->first();
+
+                    abort_if(! $kbsTransaction, 422, 'Transaksi kas sementara asal LPJ tidak ditemukan atau tidak sesuai unit.');
+                    abort_if((int) $kbsTransaction->nominal !== (int) ($lpjReference['amount_total'] ?? 0), 422, 'Nominal KBS asal tidak cocok dengan referensi LPJ.');
+
+                    $reportedBefore = (float) ReportCashtemp::query()
+                        ->where('id_cashtemp', $kbsTransaction->id)
+                        ->where('is_deleted', 0)
+                        ->sum('nominal');
+                    $remainingKbs = round((float) $kbsTransaction->nominal - $reportedBefore, 2);
+                    $lpjAmount = round((float) $temporary->approved_amount, 2);
+
+                    abort_if($remainingKbs <= 0, 422, 'KBS asal sudah seluruhnya dilaporkan.');
+                    abort_if($lpjAmount > $remainingKbs, 422, 'Nominal LPJ melebihi sisa KBS yang belum dilaporkan.');
+
+                    $saldoAwal = DB::connection('db_200')
+                        ->table('saldo_awal')
+                        ->where('kasir', $actor->id)
+                        ->orderByDesc('tanggal')
+                        ->lockForUpdate()
+                        ->first();
+
+                    abort_if(! $saldoAwal, 422, 'Saldo kas awal kasir belum tersedia untuk menerima LPJ.');
+
+                    $nominalOldBalance = (float) $saldoAwal->nominal_kas;
+                    $nominalNewBalance = $nominalOldBalance + $lpjAmount;
+
+                    DB::connection('db_200')
+                        ->table('saldo_awal')
+                        ->where('id', $saldoAwal->id)
+                        ->update([
+                            'nominal_kas' => $nominalNewBalance,
+                            'updated_at' => now(),
+                        ]);
+                }
+                else
+                {
+                    $destination = $disbursementType === 'CASHOUT'
+                        ? 'cashout'
+                        : 'cashtemp';
+                }
 
                 if ($destination === 'cashout')
                 {
@@ -205,15 +277,22 @@ class SaktiDisbursementQueueController extends Controller
                         ];
                     })->all();
 
+                    $cashoutDescription = trim(
+                        'Persetujuan SAKTI '.$temporary->transaction_id.'. '.(string) $temporary->notes
+                    );
+
+                    if ($isLpj)
+                    {
+                        $cashoutDescription .= ' | LPJ menutup KBS '.$kbsTransaction->kode_transaksi;
+                    }
+
                     $transaction = Cashout::query()->create([
                         'kode_transaksi' => $kodeTransaksi,
                         'token' => sha1($kodeTransaksi.now()->format('YmdHis').$temporary->transaction_id),
                         'tanggal' => $tanggal,
                         'customer' => $temporary->customer,
                         'nominal' => (int) $temporary->approved_amount,
-                        'keterangan' => trim(
-                            'Persetujuan SAKTI '.$temporary->transaction_id.'. '.(string) $temporary->notes
-                        ),
+                        'keterangan' => $cashoutDescription,
                         'deskripsi' => $deskripsi,
                         'status' => 0,
                         'kode_unit' => $temporary->kode_unit,
@@ -269,6 +348,40 @@ class SaktiDisbursementQueueController extends Controller
                     ]);
                 }
 
+                if ($isLpj)
+                {
+                    ReportCashtemp::query()->create([
+                        'id_cashtemp' => $kbsTransaction->id,
+                        'tanggal_report' => $tanggal,
+                        'pelapor' => $temporary->customer,
+                        'keterangan' => trim('LPJ SAKTI '.$temporary->request_number.' ('.$temporary->transaction_id.'). '.(string) ($payload['lpj_note'] ?? '')),
+                        'nominal' => $lpjAmount,
+                        'created_by' => $actor->id,
+                        'saldo_awal_id' => $saldoAwal->id,
+                        'is_deleted' => 0,
+                    ]);
+
+                    $reportedAfter = $reportedBefore + $lpjAmount;
+                    $kbsTransaction->update([
+                        'status' => $reportedAfter >= (float) $kbsTransaction->nominal ? 1 : 0,
+                        'updated_by' => $actor->id,
+                    ]);
+
+                    LogCashTransaction::query()->create([
+                        'type' => 'cashtemp',
+                        'id_transaksi' => $kbsTransaction->id,
+                        'author' => $actor->id,
+                        'activity' => 'Menerima laporan LPJ dari SAKTI '.$temporary->request_number.' dengan nominal '.number_format($lpjAmount).'. KBS: '.$kbsTransaction->kode_transaksi,
+                    ]);
+
+                    LogCashTransaction::query()->create([
+                        'type' => 'saldo_awal',
+                        'id_transaksi' => $saldoAwal->id,
+                        'author' => $actor->id,
+                        'activity' => 'Saldo awal kasir bertambah dari laporan LPJ SAKTI. Saldo lama: '.number_format($nominalOldBalance).' => saldo baru: '.number_format($nominalNewBalance),
+                    ]);
+                }
+
                 $temporary->update([
                     'status' => 'PROCESSED',
                     'processed_type' => $destination,
@@ -289,7 +402,7 @@ class SaktiDisbursementQueueController extends Controller
             $notificationSent = $completionNotifier->send($temporary);
 
             $destinationLabel = $result['transaction_type'] === 'cashout'
-                ? 'BKK'
+                ? (! empty($temporary->payload['lpj']) ? 'BKK LPJ dan penutupan KBS' : 'BKK')
                 : 'Kas Sementara';
 
             if (! $notificationSent)
