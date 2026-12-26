@@ -422,16 +422,13 @@ class SaktiDisbursementQueueController extends Controller
                         ];
                     })->all();
 
-                    $cashoutDescription = trim(
-                        'Persetujuan SAKTI '.$temporary->transaction_id.'. '.(string) $temporary->notes
-                    );
-
-                    if ($isLpj)
-                    {
-                        $cashoutDescription .= ' | LPJ menutup KBS '.$kbsTransaction->kode_transaksi.
-                            ' | BKM pengembalian '.$cashinTransaction->kode_transaksi.
-                            ' sebesar Rp '.number_format((float) $kbsTransaction->nominal);
-                    }
+                    $cashoutDescription = $isLpj
+                        ? 'LPJ '.$temporary->transaction_id.
+                            ' | KBS '.$kbsTransaction->kode_transaksi.
+                            ' | BKM '.$cashinTransaction->kode_transaksi
+                        : trim(
+                            'Persetujuan SAKTI '.$temporary->transaction_id.'. '.(string) $temporary->notes
+                        );
 
                     $transaction = Cashout::query()->create([
                         'kode_transaksi' => $kodeTransaksi,
