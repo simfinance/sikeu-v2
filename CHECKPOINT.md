@@ -52,11 +52,11 @@ Status: halaman login SELESAI dan lolos uji.
 - KBS merupakan hutang pegawai kepada kasir dan harus diselesaikan penuh berdasarkan nominal KBS awal.
 - Ketika LPJ diproses, status KBS asal wajib ditutup/selesai tanpa bergantung pada nominal LPJ, sisa KBS, atau akumulasi nominal laporan sebelumnya.
 - LPJ menghasilkan transaksi BKK baru. Nominal BKK selalu mengikuti nominal LPJ yang disetujui, baik lebih kecil, sama, maupun lebih besar dari nominal KBS.
-- Penyelesaian KBS dan pengeluaran BKK adalah dua pergerakan kas yang berbeda: nominal KBS masuk/diterima kasir terlebih dahulu, kemudian nominal LPJ keluar melalui BKK.
+- Penyelesaian KBS dan pengeluaran BKK adalah dua pergerakan kas yang berbeda: saat LPJ diproses, SIKEU membuat BKM penerimaan pengembalian sebesar nominal KBS awal terlebih dahulu, kemudian membuat BKK pengeluaran sebesar nominal LPJ.
 - Selisih nominal KBS dan LPJ tidak boleh menolak proses LPJ:
   - LPJ lebih kecil: selisih tetap menjadi dana kasir setelah BKK.
   - LPJ sama: tidak ada selisih.
   - LPJ lebih besar: selisih menjadi tambahan pengeluaran kasir melalui BKK.
 - Kasir harus melihat nominal KBS, nominal BKK/LPJ, dan informasi selisih sebelum memproses.
-- **Saldo kasir belum diubah pada tahap ini.** Perhitungan dan pencatatan saldo untuk penerimaan penuh KBS dan pengeluaran BKK dikerjakan terpisah pada tahap terakhir.
+- **Saldo kasir belum diubah pada tahap ini.** BKM pengembalian KBS dan BKK LPJ sudah dicatat sebagai dua transaksi terpisah; perhitungan dan pencatatan dampaknya ke saldo kasir dikerjakan terpisah pada tahap terakhir.
 - Alur CASHOUT/BKK biasa dan KBS biasa tetap tidak berubah.
