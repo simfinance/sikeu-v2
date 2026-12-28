@@ -30,21 +30,26 @@
                 <div class="relative">
                     <div class="login-logo">{{ \App\Support\Theme::logo() }}</div>
                     <p class="mt-6 text-3xl font-bold tracking-tight">{{ config('app.name') }}</p>
-                    <p class="mt-2 max-w-60 text-sm leading-relaxed text-white/85">Silakan masuk untuk melanjutkan.</p>
+                    <p class="mt-1 text-sm font-medium tracking-wide text-white/85">Sistem Informasi Keuangan</p>
+                    <p class="mt-5 max-w-60 text-sm leading-relaxed text-white/85">Kelola pencatatan dan administrasi transaksi keuangan secara tertib, terpantau, dan terintegrasi.</p>
                 </div>
 
                 <ul class="relative space-y-3 text-sm">
                     <li class="login-point">
                         <span class="login-point-icon">{{ svg('heroicon-o-check', 'size-4') }}</span>
-                        Akses menu sesuai peran
+                        Pencatatan kas masuk (BKM)
                     </li>
                     <li class="login-point">
                         <span class="login-point-icon">{{ svg('heroicon-o-check', 'size-4') }}</span>
-                        Setiap perubahan data tercatat
+                        Pengelolaan kas keluar (BKK)
                     </li>
                     <li class="login-point">
                         <span class="login-point-icon">{{ svg('heroicon-o-check', 'size-4') }}</span>
-                        Riwayat login terpantau
+                        Kas sementara dan laporan pertanggungjawaban
+                    </li>
+                    <li class="login-point">
+                        <span class="login-point-icon">{{ svg('heroicon-o-check', 'size-4') }}</span>
+                        Integrasi pengajuan pencairan dari SAKTI
                     </li>
                 </ul>
 
@@ -58,7 +63,10 @@
                 {{-- Identitas ringkas (hanya layar kecil, karena panel kiri disembunyikan) --}}
                 <div class="mb-8 flex items-center gap-3 lg:hidden">
                     <span class="brand-mark size-10">{{ \App\Support\Theme::logo() }}</span>
-                    <p class="text-xl font-bold tracking-tight text-slate-900">{{ config('app.name') }}</p>
+                    <div>
+                        <p class="text-xl font-bold leading-tight tracking-tight text-slate-900">{{ config('app.name') }}</p>
+                        <p class="mt-0.5 text-xs font-medium tracking-wide text-slate-500">Sistem Informasi Keuangan</p>
+                    </div>
                 </div>
 
                 <div class="flex items-center gap-2 font-mono text-xs tracking-widest text-brand-600 uppercase">
@@ -70,7 +78,7 @@
                 </div>
 
                 <h1 class="mt-3 text-2xl font-semibold tracking-tight text-slate-900">Masuk ke akun Anda</h1>
-                <p class="mt-1.5 text-sm text-slate-600">Masukkan username dan kata sandi Anda untuk melanjutkan.</p>
+                <p class="mt-1.5 text-sm text-slate-600">Masukkan username dan kata sandi Anda untuk mengakses layanan keuangan SIKEU.</p>
 
                 @if ($invalid)
                     <div role="alert" class="alert alert-error mt-6 mb-0">
