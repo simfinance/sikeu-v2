@@ -3,19 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    @vite('resources/css/pages/cashin-print.css')
-    @vite('resources/js/pages/cashin-print.js')
-    @brandHead
-    <title>Bukti Kas Keluar - {{ $data->kode_transaksi }}</title>
-    <style type="text/css">
-        /* A4 Landscape*/
+    <title>print-cashout</title>
+<style type="text/css">
         @page {
             size: A4;
             margin: 15px;
         }
+
+        body {
+            width: 100%;
+            height: 145mm;
+            font-family: Arial, Helvetica, sans-serif;
+        }
     </style> 
 </head>
-<body>
+<body style="width: 100%; height: 145mm; font-family: Arial, Helvetica, sans-serif;">
     @if($data->kode_unit == '002')
     <div style="width: 75%; float:left">
         <p style="line-height: 8px; font-size: 14px; font-weight: bolder; text-transform: uppercase">Pesantren Islam Al Irsyad Putri</p>
