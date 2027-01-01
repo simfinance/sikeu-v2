@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak Kas Semestara</title>
+    @vite('resources/css/pages/cashin-print.css')
+    @vite('resources/js/pages/cashin-print.js')
+    @brandHead
+    <title>Permintaan Kas Sementara - {{ $data->kode_transaksi }}</title>
     <style type="text/css">
         /* A4 Landscape*/
         @page {
@@ -12,8 +15,8 @@
         }
     </style> 
 </head>
-<body style="width: 50%; height: 145mm; font-family: Arial, Helvetica, sans-serif;">
-    @if($data->kode_unit == "002")
+<body>
+    @if($data->kode_unit == '002')
         <p style="line-height: 8px; font-size: 14px; font-weight: bolder; text-transform: uppercase">Pesantren Islam Al Irsyad Putri</p>
         <p style="line-height: 8px; font-size: 14px; font-weight: bolder; text-transform: uppercase">Butuh Tengaran Kab Semarang</p>
         <p style="line-height: 8px; font-size: 14px; font-weight: bolder; text-transform: uppercase">Salatiga Telp. (0298) 3405355</p>
@@ -67,8 +70,7 @@
                 <div style="line-height: 1.5em;height: 1.5em; overflow: hidden; font-size: 12px;">{{ $customer }}</div>
             </td>
         </tr>
-    </table>
-    <script type="text/javascript">
+    </table>    <script type="text/javascript">
          window.onafterprint = window.close;
          window.print();
     </script>
