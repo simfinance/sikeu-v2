@@ -52,13 +52,13 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Gagal memeriksa akun SIKEU karena database pengguna (db_154) tidak dapat diakses. Silakan coba lagi atau hubungi administrator.'
+                'Kami belum dapat memeriksa akun Anda saat ini. Silakan coba lagi beberapa saat. Jika masalah berlanjut, hubungi administrator.'
             );
         }
 
         if (! $localUser) {
             $this->rejectLogin(
-                'Username tidak ditemukan pada database pengguna SIKEU (db_154). Pastikan username benar atau hubungi administrator.'
+                'Username tersebut belum terdaftar untuk menggunakan SIKEU. Periksa kembali username Anda atau hubungi administrator.'
             );
         }
 
@@ -71,21 +71,21 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Akun SIKEU ditemukan, tetapi data password SIMPIA tidak dapat diperiksa karena database db_200 sedang tidak dapat diakses. Silakan coba lagi atau hubungi administrator.',
+                'Akun Anda ditemukan, tetapi kami sedang mengalami kendala saat memeriksa kata sandi. Silakan coba lagi beberapa saat. Jika masalah berlanjut, hubungi administrator.',
                 $localUser
             );
         }
 
         if (! $sourceUser) {
             $this->rejectLogin(
-                'Username ditemukan di SIKEU, tetapi tidak ditemukan pada tabel users_simpia di db_200. Pastikan akun SIMPIA tersedia dan username-nya sesuai.',
+                'Akun SIKEU ditemukan, tetapi data akun Anda pada sistem kepegawaian tidak ditemukan. Silakan hubungi administrator untuk pemeriksaan lebih lanjut.',
                 $localUser
             );
         }
 
         if (! is_string($sourceUser->password) || $sourceUser->password === '') {
             $this->rejectLogin(
-                'Username ditemukan di SIKEU dan SIMPIA, tetapi data password SIMPIA kosong atau tidak valid. Silakan hubungi administrator SIMPIA.',
+                'Data kata sandi untuk akun Anda belum tersedia atau tidak dapat digunakan. Silakan hubungi administrator.',
                 $localUser
             );
         }
@@ -96,21 +96,21 @@ class LoginRequest extends FormRequest
             report($exception);
 
             $this->rejectLogin(
-                'Data password SIMPIA ditemukan, tetapi gagal diperiksa. Silakan hubungi administrator.',
+                'Kami menemukan data akun Anda, tetapi belum dapat memeriksa kata sandi saat ini. Silakan coba lagi atau hubungi administrator.',
                 $localUser
             );
         }
 
         if (! $passwordIsValid) {
             $this->rejectLogin(
-                'Password yang Anda masukkan tidak sesuai dengan password akun SIMPIA. Periksa kembali password Anda.',
+                'Kata sandi yang Anda masukkan salah. Silakan periksa kembali dan coba lagi.',
                 $localUser
             );
         }
 
         if (! $localUser->is_active) {
             $this->rejectLogin(
-                'Password benar, tetapi akun SIKEU Anda sedang tidak aktif. Silakan hubungi administrator SIKEU.',
+                'Kata sandi benar, tetapi akun SIKEU Anda sedang dinonaktifkan. Silakan hubungi administrator untuk mengaktifkannya kembali.',
                 $localUser
             );
         }
