@@ -25,8 +25,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | Below are all of the database connections defined for your application.
-    | An example configuration is provided for each database system which
-    | is supported by Laravel. You're free to add / remove connections.
+    | An example configuration is provided for each database system which is
+    | supported by Laravel. You're free to add / remove connections.
     |
     */
 
@@ -61,6 +61,26 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ]) : [],
+        ],
+
+        'db_154' => [
+            'driver' => 'mysql',
+            'url' => env('DB_154_URL'),
+            'host' => env('DB_154_HOST', '127.0.0.1'),
+            'port' => env('DB_154_PORT', '3306'),
+            'database' => env('DB_154_DATABASE', 'DB_154'),
+            'username' => env('DB_154_USERNAME', ''),
+            'password' => env('DB_154_PASSWORD', ''),
+            'unix_socket' => env('DB_154_SOCKET', ''),
+            'charset' => env('DB_154_CHARSET', 'utf8mb4'),
+            'collation' => env('DB_154_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+            'engine' => null,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('DB_154_MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 
@@ -142,8 +162,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | This table keeps track of all the migrations that have already run for
-    | your application. Using this information, we can determine which of
-    | the migrations on disk haven't actually been run on the database.
+    | your application. Using this information, we can determine which
+    | migrations on disk haven't actually run on the database.
     |
     */
 
@@ -157,9 +177,8 @@ return [
     | Redis Databases
     |--------------------------------------------------------------------------
     |
-    | Redis is an open source, fast, and advanced key-value store that also
-    | provides a richer body of commands than a typical key-value system
-    | such as Memcached. You may define your connection settings here.
+    | Redis is an open source, fast, and advanced key-value system.
+    | You may define your connection settings here.
     |
     */
 
