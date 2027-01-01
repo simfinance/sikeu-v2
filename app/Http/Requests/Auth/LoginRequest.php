@@ -65,8 +65,8 @@ class LoginRequest extends FormRequest
         try {
             $sourceUser = DB::connection('db_200')
                 ->table('users_simpia')
-                ->where('username', $username)
-                ->first(['username', 'password']);
+                ->where('nip', $username)
+                ->first(['nip', 'password']);
         } catch (Throwable $exception) {
             report($exception);
 
