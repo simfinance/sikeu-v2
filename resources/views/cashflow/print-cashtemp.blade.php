@@ -3,12 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>print-cashtemp</title>
+    <title>Cetak cashtemp</title>
 <style type="text/css">
-        @page {
-            size: A4;
-            margin: 15px;
-        }
+        @page { size: A4; margin: 10px; }
 
         body {
             width: 100%;
@@ -17,7 +14,7 @@
         }
     </style> 
 </head>
-<body style="width: 100%; height: 145mm; font-family: Arial, Helvetica, sans-serif;">
+<body style="width: 50%; height: 145mm; font-family: Arial, Helvetica, sans-serif;">
     @if($data->kode_unit == '002')
         <p style="line-height: 8px; font-size: 14px; font-weight: bolder; text-transform: uppercase">Pesantren Islam Al Irsyad Putri</p>
         <p style="line-height: 8px; font-size: 14px; font-weight: bolder; text-transform: uppercase">Butuh Tengaran Kab Semarang</p>
