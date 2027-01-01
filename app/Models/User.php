@@ -17,6 +17,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use Auditable, HasFactory, HasUserStamps, Notifiable, SoftDeletes;
 
+    protected $connection = 'db_154';
+
     protected $fillable = [
         'role_id',
         'name',
