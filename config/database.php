@@ -64,26 +64,6 @@ return [
             ]) : [],
         ],
 
-        'db_154' => [
-            'driver' => 'mysql',
-            'url' => env('DB_154_URL'),
-            'host' => env('DB_154_HOST', '127.0.0.1'),
-            'port' => env('DB_154_PORT', '3306'),
-            'database' => env('DB_154_DATABASE', 'DB_154'),
-            'username' => env('DB_154_USERNAME', ''),
-            'password' => env('DB_154_PASSWORD', ''),
-            'unix_socket' => env('DB_154_SOCKET', ''),
-            'charset' => env('DB_154_CHARSET', 'utf8mb4'),
-            'collation' => env('DB_154_COLLATION', 'utf8mb4_unicode_ci'),
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'strict' => true,
-            'engine' => null,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('DB_154_MYSQL_ATTR_SSL_CA'),
-            ]) : [],
-        ],
-
         'db_200' => [
             'driver' => 'mysql',
             'url' => env('DB_200_URL'),
@@ -127,7 +107,7 @@ return [
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DB_URL'),
-            'host' => env('DB_HOST', '127.0.0.1'),
+            'host' => env('DB_HOST', 'localhost'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'laravel'),
             'username' => env('DB_USERNAME', 'root'),
@@ -161,9 +141,8 @@ return [
     | Migration Repository Table
     |--------------------------------------------------------------------------
     |
-    | This table keeps track of all the migrations that have already run for
-    | your application. Using this information, we can determine which
-    | migrations on disk haven't actually run on the database.
+    | This table keeps track of all the migrations that have already run on
+    | disk which have not actually run on the database.
     |
     */
 
@@ -178,7 +157,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Redis is an open source, fast, and advanced key-value system.
-    | You may define your connection settings here.
+    | You may define your connections below.
     |
     */
 
