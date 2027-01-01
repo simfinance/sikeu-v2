@@ -1441,7 +1441,7 @@ class CashflowController extends Controller
 
         $customer = Customer::query()->create([
             'nama_customer' => $validated['nama_customer'],
-            'created_by' => $actorId,
+            'created_by' => $sourceUser->id,
         ]);
 
         $customerId = $customer->id;
@@ -1547,7 +1547,7 @@ class CashflowController extends Controller
                         'deskripsi' => $deskripsi,
                         'status' => 0,
                         'kode_unit' => $createUnit,
-                        'created_by' => $actorId,
+                        'created_by' => $sourceUser->id,
                     ]);
                 }
 
@@ -1571,14 +1571,14 @@ class CashflowController extends Controller
                     'keterangan' => $request->input('keterangan'),
                     'deskripsi' => $deskripsi,
                     'status' => 0,
-                    'updated_by' => $actorId,
+                    'updated_by' => $sourceUser->id,
                 ]);
                 $cashin->save();
 
                 LogCashTransaction::query()->create([
                     'type' => 'cashin',
                     'id_transaksi' => $cashin->id,
-                    'author' => $actorId,
+                    'author' => $sourceUser->id,
                     'activity' => 'Mengubah Data Transaksi. Data Old: '.json_encode($oldData).' <=> Data Ubah: '.json_encode([
                         'kode_transaksi' => $cashin->kode_transaksi,
                         'nominal' => $cashin->nominal,
