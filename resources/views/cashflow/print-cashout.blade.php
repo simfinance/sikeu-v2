@@ -118,7 +118,7 @@
         </tr>
         <tr style="height: 25px;">
             <td style="border: 1px solid; text-align: center; font-weight: bolder" colspan="3">Total</td>
-            <td style="border: 1px solid; text-align: right; font-weight: bolder; padding-right: 5px;">{{ formatUang($data->nominal) }}</td>
+            <td style="border: 1px solid; text-align: right; font-weight: bolder; padding-right: 5px;">{{ number_format((float) $data->nominal, 0, ',', '.') }}</td>
         </tr>
     </table>
     
