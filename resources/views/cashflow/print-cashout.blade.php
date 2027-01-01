@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak Transaksi Keluar</title>
+    @vite('resources/css/pages/cashin-print.css')
+    @vite('resources/js/pages/cashin-print.js')
+    @brandHead
+    <title>Bukti Kas Keluar - {{ $data->kode_transaksi }}</title>
     <style type="text/css">
         /* A4 Landscape*/
         @page {
@@ -12,7 +15,7 @@
         }
     </style> 
 </head>
-<body style="width: 100%; height: 145mm; font-family: Arial, Helvetica, sans-serif;">
+<body>
     @if($data->kode_unit == '002')
     <div style="width: 75%; float:left">
         <p style="line-height: 8px; font-size: 14px; font-weight: bolder; text-transform: uppercase">Pesantren Islam Al Irsyad Putri</p>
@@ -51,7 +54,7 @@
         <tr>
             <td style="width: 24%">Given To</td>
             <td style="width: 1%">:</td>
-            <td style="width: 75%"> {{$data->customer}} </td>
+            <td style="width: 75%"> {{ $data->customer }} </td>
         </tr>
         <tr>
             <td style="width: 24%">Amount</td>
@@ -145,11 +148,10 @@
             <td style="margin-left:15px; border-spacing: 10px; border-bottom: 1px solid; text-align: center; vertical-align: top; width: 25%">
                 Received By,
                 <br><br><br><br>
-                <span style="font-size: 12px;">{{$data->customer}}</span>
+                <span style="font-size: 12px;">{{ $data->customer }}</span>
             </td>
         </tr>
-    </table>
-    <script type="text/javascript">
+    </table>    <script type="text/javascript">
          window.onafterprint = window.close;
          window.print();
     </script>
